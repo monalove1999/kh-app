@@ -44,7 +44,7 @@ html[data-theme="color"]{
   --in-bg:#fff;--in-bd:#fdba74;--label:#9a3412;
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{touch-action:manipulation;-webkit-text-size-adjust:100%;text-size-adjust:100%}
+html,body{touch-action:manipulation;overscroll-behavior:none;-webkit-text-size-adjust:100%;text-size-adjust:100%}
 #pf{position:sticky;top:calc(54px + env(safe-area-inset-top));z-index:4;display:flex;gap:6px;padding:8px 12px;background:var(--bg);border-bottom:1px solid var(--line)}
 #pf button{flex:1;border:2px solid var(--in-bd);background:var(--card);color:var(--text);border-radius:999px;padding:7px 0;font-size:15px}
 #pf button.on{background:var(--seg-on);color:#fff;border-color:var(--seg-on)}
@@ -1049,7 +1049,25 @@ async function readSetupHash(){
   }catch(e){toast('設定リンクが不正です')}
 }
 
-document.addEventListener('gesturestart',e=>e.preventDefault());           // iOSのピンチ拡大を止める
+document.addEventListener('gesturestart',e=>e.preventDefault());
+/* 戻る操作（左スワイプ・Androidの戻る）でページを閉じない：
+   履歴に「足止め」を1つ積み、戻られたら画面内の操作に置き換えて積み直す */
+(function(){
+  const trap=()=>{try{history.pushState({kh:1},'',location.pathname)}catch(e){}};
+  trap();
+  window.addEventListener('popstate',()=>{
+    if($('#ask').classList.contains('on'))$('#ask-no').click();       // 確認画面 → キャンセル
+    else if($('#modal').classList.contains('on'))closeModal();       // 詳細・編集画面 → 閉じる
+    else if(!$('#t-eval').classList.contains('on'))switchTab('eval');// 他のタブ → 評価タブへ
+    else toast('アプリを閉じるときはホーム画面へ');
+    trap();
+  });
+  // iOS：画面の左端からのスワイプ開始を無効化
+  document.addEventListener('touchstart',e=>{
+    const x=e.touches[0].clientX;
+    if((x<20||x>window.innerWidth-20)&&!e.target.closest('button,input,select,textarea,label,a,.stars'))e.preventDefault();
+  },{passive:false});
+})();           // iOSのピンチ拡大を止める
 document.addEventListener('dblclick',e=>e.preventDefault(),{passive:false});
 bind();loadKey().catch(()=>{}).then(()=>{renderAll();loadAll();readSetupHash()});
 </script>
