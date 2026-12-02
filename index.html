@@ -3,94 +3,149 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#1f2937">
+<meta name="theme-color" content="#0f172a">
+<script>try{document.documentElement.dataset.theme=localStorage.getItem("kh_theme")||"clear"}catch(e){}</script>
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>機種評価メモ</title>
 <style>
+/* ===== テーマ変数（既定＝見やすく） ===== */
+:root{
+  --bg:#eef1f5;--card:#fff;--text:#0f172a;--muted:#475569;--line:#e2e8f0;
+  --head-bg:#0f172a;--head-text:#fff;--chip-bg:#334155;
+  --primary:#1d4ed8;--primary-text:#fff;--sub-bg:#e2e8f0;--sub-text:#0f172a;--danger:#b91c1c;
+  --star:#f59e0b;--star-off:#cbd5e1;
+  --nav-bg:#fff;--nav-text:#64748b;--nav-on:#1d4ed8;
+  --gp:#0f172a;--gs:#6d28d9;--cell:#f1f5f9;--seg-on:#0f172a;
+  --in-bg:#fff;--in-bd:#94a3b8;--label:#334155;
+  --warn-bg:#fef3c7;--warn-tx:#78350f;--ok-bg:#dcfce7;--ok-tx:#14532d;--info-bg:#e0e7ff;--info-tx:#312e81;
+}
+html[data-theme="purple"]{
+  --bg:#f3effb;--card:#fff;--text:#2e1065;--muted:#5b4b7a;--line:#e9e1f7;
+  --head-bg:#4c1d95;--head-text:#fff;--chip-bg:#6d28d9;
+  --primary:#6d28d9;--primary-text:#fff;--sub-bg:#ede6fb;--sub-text:#3b0764;--danger:#be123c;
+  --star:#f59e0b;--star-off:#d8cdee;
+  --nav-bg:#fff;--nav-text:#7c6a9c;--nav-on:#6d28d9;
+  --gp:#4c1d95;--gs:#a21caf;--cell:#f5f0ff;--seg-on:#5b21b6;
+  --in-bg:#fff;--in-bd:#a78bfa;--label:#4c1d95;
+  --info-bg:#ede9fe;--info-tx:#4c1d95;
+}
+html[data-theme="color"]{
+  --bg:#fff8ec;--card:#fff;--text:#1c1917;--muted:#57534e;--line:#f1e6d6;
+  --head-bg:linear-gradient(90deg,#ef4444,#f97316 30%,#eab308 55%,#22c55e 78%,#3b82f6);--head-text:#fff;--chip-bg:rgba(0,0,0,.28);
+  --primary:#ea580c;--primary-text:#fff;--sub-bg:#fde7cf;--sub-text:#7c2d12;--danger:#dc2626;
+  --star:#f59e0b;--star-off:#e7dccb;
+  --nav-bg:#fff;--nav-text:#78716c;--nav-on:#ea580c;
+  --gp:#dc2626;--gs:#2563eb;--cell:#fef3e2;--seg-on:#ea580c;
+  --in-bg:#fff;--in-bd:#fdba74;--label:#9a3412;
+}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-body{margin:0;font-family:-apple-system,"Hiragino Sans","Noto Sans JP",sans-serif;background:#f3f4f6;color:#111827;font-size:15px;padding-bottom:calc(64px + env(safe-area-inset-bottom))}
-header{position:sticky;top:0;z-index:5;background:#1f2937;color:#fff;display:flex;align-items:center;gap:8px;padding:10px 12px;padding-top:calc(10px + env(safe-area-inset-top))}
-header h1{font-size:17px;margin:0;flex:1}
-#me-chip{font-size:12px;background:#374151;padding:3px 8px;border-radius:999px}
-#sync{font-size:11px;color:#9ca3af}
-header button{background:#374151;color:#fff;border:0;border-radius:8px;padding:6px 10px;font-size:16px}
+body{margin:0;font-family:-apple-system,"Hiragino Sans","Noto Sans JP",sans-serif;font-weight:700;background:var(--bg);color:var(--text);font-size:16px;line-height:1.5;padding-bottom:calc(68px + env(safe-area-inset-bottom))}
+button,input,select,textarea{font-family:inherit;font-weight:700}
+header{position:sticky;top:0;z-index:5;background:var(--head-bg);color:var(--head-text);display:flex;align-items:center;gap:8px;padding:11px 12px;padding-top:calc(11px + env(safe-area-inset-top))}
+header h1{font-size:18px;margin:0;flex:1;font-weight:800;letter-spacing:.5px}
+#me-chip{font-size:13px;background:var(--chip-bg);color:#fff;padding:4px 10px;border-radius:999px}
+#sync{font-size:12px;color:var(--muted)}
+header button{background:var(--chip-bg);color:#fff;border:0;border-radius:8px;padding:6px 11px;font-size:17px}
 main{padding:12px;max-width:640px;margin:0 auto}
 .tab{display:none}.tab.on{display:block}
-.card{background:#fff;border-radius:12px;padding:12px;margin-bottom:10px;box-shadow:0 1px 2px rgba(0,0,0,.06)}
-label{display:block;font-size:12px;color:#6b7280;margin:10px 0 4px}
-input,select,textarea{width:100%;font-size:16px;padding:10px;border:1px solid #d1d5db;border-radius:8px;background:#fff;color:#111827}
+.card{background:var(--card);border-radius:14px;padding:14px;margin-bottom:10px;box-shadow:0 1px 3px rgba(0,0,0,.08);border:1px solid var(--line)}
+label{display:block;font-size:13px;color:var(--label);margin:12px 0 5px}
+input,select,textarea{width:100%;font-size:16px;padding:11px;border:2px solid var(--in-bd);border-radius:10px;background:var(--in-bg);color:var(--text)}
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(--primary)}
 textarea{min-height:70px;resize:vertical}
 .row{display:flex;gap:8px;align-items:center}
 .row>*{flex:1}
-.btn{display:block;width:100%;border:0;border-radius:10px;padding:13px;font-size:16px;font-weight:600;background:#2563eb;color:#fff;margin-top:12px}
-.btn.sub{background:#e5e7eb;color:#111827}
-.btn.red{background:#dc2626}
-.btn.sm{display:inline-block;width:auto;padding:8px 12px;font-size:14px;margin:0}
+.btn{display:block;width:100%;border:0;border-radius:12px;padding:14px;font-size:17px;font-weight:800;background:var(--primary);color:var(--primary-text);margin-top:12px}
+.btn.sub{background:var(--sub-bg);color:var(--sub-text)}
+.btn.red{background:var(--danger);color:#fff}
+.btn.sm{display:inline-block;width:auto;padding:9px 14px;font-size:15px;margin:0}
+.btn:disabled{opacity:.4}
 .stepper{display:flex;align-items:center;gap:6px}
-.stepper button{width:44px;height:44px;border:0;border-radius:8px;background:#e5e7eb;font-size:20px}
-.stepper input{text-align:center;flex:1}
-.item{display:flex;align-items:center;justify-content:space-between;padding:8px 0;border-bottom:1px solid #f3f4f6}
+.stepper button{width:48px;height:48px;border:0;border-radius:10px;background:var(--sub-bg);color:var(--sub-text);font-size:22px}
+.stepper input{text-align:center;flex:1;font-size:20px}
+.item{display:flex;align-items:center;justify-content:space-between;padding:9px 0;border-bottom:1px solid var(--line)}
 .item:last-child{border-bottom:0}
-.item .nm{font-size:14px;font-weight:600}
+.item .nm{font-size:16px}
 .stars{display:flex;gap:2px}
-.stars span{font-size:30px;line-height:1;color:#d1d5db;padding:0 2px;cursor:pointer;user-select:none}
-.stars span.on{color:#f59e0b}
-.st{color:#f59e0b;letter-spacing:1px}
-.total{font-size:22px;font-weight:700;text-align:center;margin-top:8px}
-.muted{color:#6b7280;font-size:12px}
-.badge{display:inline-block;font-size:11px;padding:2px 6px;border-radius:6px;background:#eef2ff;color:#3730a3;margin:2px 4px 0 0}
-.badge.warn{background:#fef3c7;color:#92400e}
-.badge.ok{background:#dcfce7;color:#166534}
+.stars span{font-size:32px;line-height:1;color:var(--star-off);padding:0 2px;cursor:pointer;user-select:none}
+.stars span.on{color:var(--star)}
+.st{color:var(--star);letter-spacing:1px}
+.total{font-size:23px;font-weight:800;text-align:center;margin-top:8px}
+.muted{color:var(--muted);font-size:13px}
+.badge{display:inline-block;font-size:12px;padding:3px 8px;border-radius:6px;background:var(--info-bg);color:var(--info-tx);margin:3px 4px 0 0}
+.badge.warn{background:var(--warn-bg);color:var(--warn-tx)}
+.badge.ok{background:var(--ok-bg);color:var(--ok-tx)}
 .mc{cursor:pointer}
 .mc .top{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
-.mc .name{font-weight:700;font-size:16px}
-.mc .score{font-size:20px;font-weight:700;white-space:nowrap}
-.bars{display:grid;grid-template-columns:auto 1fr auto;gap:3px 8px;font-size:12px;margin-top:8px;align-items:center}
-.bar{height:8px;background:#f3f4f6;border-radius:4px;overflow:hidden}
-.bar i{display:block;height:100%;background:#f59e0b}
-table{width:100%;border-collapse:collapse;font-size:13px}
-th,td{padding:6px 4px;border-bottom:1px solid #f3f4f6;text-align:left;vertical-align:top}
-th{color:#6b7280;font-weight:600;font-size:12px}
-nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:#fff;border-top:1px solid #e5e7eb;padding-bottom:env(safe-area-inset-bottom);z-index:5}
-nav button{flex:1;border:0;background:none;padding:8px 0 10px;font-size:11px;color:#6b7280}
-nav button b{display:block;font-size:20px;margin-bottom:2px}
-nav button.on{color:#2563eb}
-#modal{display:none;position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:10;align-items:flex-end;justify-content:center}
+.mc .name{font-weight:800;font-size:17px}
+.mc .score{font-size:21px;font-weight:800;white-space:nowrap}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{padding:7px 5px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th{color:var(--muted);font-size:13px}
+nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:var(--nav-bg);border-top:2px solid var(--line);padding-bottom:env(safe-area-inset-bottom);z-index:5}
+nav button{flex:1;border:0;background:none;padding:8px 0 10px;font-size:12px;color:var(--nav-text)}
+nav button b{display:block;font-size:21px;margin-bottom:2px}
+nav button.on{color:var(--nav-on)}
+#modal{display:none;position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:10;align-items:flex-end;justify-content:center}
 #modal.on{display:flex}
-#modal .sheet{background:#f3f4f6;width:100%;max-width:640px;max-height:90vh;overflow:auto;border-radius:16px 16px 0 0;padding:14px;padding-bottom:calc(20px + env(safe-area-inset-bottom))}
-#ask{display:none;position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:30;align-items:center;justify-content:center;padding:20px}
+#modal .sheet{background:var(--bg);width:100%;max-width:640px;max-height:90vh;overflow:auto;border-radius:18px 18px 0 0;padding:14px;padding-bottom:calc(20px + env(safe-area-inset-bottom))}
+#ask{display:none;position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:30;align-items:center;justify-content:center;padding:20px}
 #ask.on{display:flex}
-#ask .box{background:#fff;border-radius:14px;padding:18px;width:100%;max-width:420px}
-#ask-msg{white-space:pre-wrap;font-size:15px;line-height:1.6;max-height:50vh;overflow:auto}
+#ask .box{background:var(--card);border-radius:16px;padding:18px;width:100%;max-width:420px}
+#ask-msg{white-space:pre-wrap;font-size:16px;line-height:1.7;max-height:50vh;overflow:auto}
 #ask .btn{margin-top:0}
-.tgl{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:10px;padding:12px;border-radius:10px;background:#f3f4f6;font-size:14px;cursor:pointer}
-.tgl b{font-size:14px;padding:6px 14px;border-radius:999px;background:#d1d5db;color:#374151;white-space:nowrap}
-.tgl.on b{background:#2563eb;color:#fff}
-#toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:#111827;color:#fff;padding:10px 16px;border-radius:999px;font-size:14px;opacity:0;transition:.2s;pointer-events:none;z-index:20;white-space:nowrap}
+.tgl{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:10px;padding:12px;border-radius:12px;background:var(--sub-bg);color:var(--sub-text);font-size:15px;cursor:pointer}
+.tgl b{font-size:14px;padding:6px 14px;border-radius:999px;background:var(--card);color:var(--muted);white-space:nowrap}
+.tgl.on b{background:var(--primary);color:var(--primary-text)}
+#toast{position:fixed;left:50%;bottom:92px;transform:translateX(-50%);background:var(--text);color:var(--card);padding:11px 18px;border-radius:999px;font-size:15px;opacity:0;transition:.2s;pointer-events:none;z-index:40;white-space:nowrap}
 #toast.on{opacity:.95}
-.lock{font-size:13px;display:flex;align-items:center;gap:6px;margin-top:8px}
-.lock input{width:auto}
-h3{font-size:15px;margin:4px 0 6px}
+h3{font-size:16px;margin:4px 0 8px;font-weight:800}
 .seg{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px}
-.seg button{flex:none;border:1px solid #d1d5db;background:#fff;border-radius:999px;padding:6px 12px;font-size:13px}
-.seg button.on{background:#1f2937;color:#fff;border-color:#1f2937}
-.sg{display:grid;grid-template-columns:repeat(auto-fit,minmax(72px,1fr));gap:6px;margin-top:8px}
-.sg div{background:#f9fafb;border-radius:8px;padding:6px;text-align:center;font-size:12px}
-.sg div b{display:block;font-size:16px}
-.sg div.none{color:#9ca3af}
-.sg div.none b{color:#dc2626;font-size:12px}
+.seg button{flex:none;border:2px solid var(--in-bd);background:var(--card);color:var(--text);border-radius:999px;padding:7px 14px;font-size:14px}
+.seg button.on{background:var(--seg-on);color:#fff;border-color:var(--seg-on)}
+.sg{display:grid;grid-template-columns:repeat(auto-fit,minmax(74px,1fr));gap:6px;margin-top:9px}
+.sg div{background:var(--cell);border-radius:10px;padding:7px 4px;text-align:center;font-size:13px}
+.sg div b{display:block;font-size:18px;font-weight:800}
+.sg div.none{color:var(--muted);background:transparent;border:2px dashed var(--line)}
+.sg div.none b{color:var(--danger);font-size:13px}
 .ml{display:flex;gap:6px;align-items:center;margin-bottom:6px}
 .ml input{flex:1}
-.ml button{flex:none;width:40px;height:40px;border:0;border-radius:8px;background:#e5e7eb;font-size:16px}
+.ml button{flex:none;width:42px;height:42px;border:0;border-radius:10px;background:var(--sub-bg);color:var(--sub-text);font-size:16px}
 .ml button.del{background:#fee2e2;color:#b91c1c}
 .acts{display:flex;gap:6px;margin-top:8px}
 .acts button{flex:1}
-.endbar{position:sticky;top:54px;z-index:3;display:flex;justify-content:space-between;align-items:center;background:#f3f4f6;padding:8px 0;font-size:13px}
+.endbar{position:sticky;top:56px;z-index:3;display:flex;justify-content:space-between;align-items:center;background:var(--bg);padding:8px 0;font-size:14px}
 .ck{display:flex;align-items:center;gap:8px}
-.ck input{width:22px;height:22px;flex:none;margin:0}
-.gh{font-size:14px;font-weight:700;margin:14px 0 6px;padding:4px 10px;border-radius:6px;background:#1f2937;color:#fff}
-.gh.s{background:#7c3aed}
-#e-editing{display:none;background:#fef3c7;color:#92400e;font-size:13px;padding:6px 10px;border-radius:8px;margin-bottom:8px}
+.ck input{width:24px;height:24px;flex:none;margin:0;accent-color:var(--primary)}
+.gh{font-size:15px;font-weight:800;margin:14px 0 7px;padding:6px 12px;border-radius:8px;background:var(--gp);color:#fff}
+.gh.s{background:var(--gs)}
+#e-editing{display:none;background:var(--warn-bg);color:var(--warn-tx);font-size:14px;padding:7px 11px;border-radius:8px;margin-bottom:8px}
+.themes{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.themes button{border:3px solid transparent;border-radius:12px;padding:10px 4px;font-size:13px;color:#fff}
+.themes button.on{border-color:var(--text)}
+.themes [data-t="clear"]{background:#0f172a}
+.themes [data-t="purple"]{background:#6d28d9}
+.themes [data-t="color"]{background:linear-gradient(90deg,#ef4444,#f97316,#eab308,#22c55e,#3b82f6)}
+
+/* ===== カラフル調の追加装飾 ===== */
+html[data-theme="color"] .card{border:0;border-left:6px solid #f97316}
+html[data-theme="color"] .card.mc:nth-of-type(4n+1){border-left-color:#ef4444}
+html[data-theme="color"] .card.mc:nth-of-type(4n+2){border-left-color:#22c55e}
+html[data-theme="color"] .card.mc:nth-of-type(4n+3){border-left-color:#3b82f6}
+html[data-theme="color"] .card.mc:nth-of-type(4n){border-left-color:#a855f7}
+html[data-theme="color"] .sg div:not(.none):nth-child(4n+1){background:#fee2e2;color:#7f1d1d}
+html[data-theme="color"] .sg div:not(.none):nth-child(4n+2){background:#dcfce7;color:#14532d}
+html[data-theme="color"] .sg div:not(.none):nth-child(4n+3){background:#dbeafe;color:#1e3a8a}
+html[data-theme="color"] .sg div:not(.none):nth-child(4n){background:#f3e8ff;color:#581c87}
+html[data-theme="color"] nav button[data-tab="eval"].on{color:#ef4444}
+html[data-theme="color"] nav button[data-tab="list"].on{color:#16a34a}
+html[data-theme="color"] nav button[data-tab="check"].on{color:#2563eb}
+html[data-theme="color"] nav button[data-tab="end"].on{color:#9333ea}
+html[data-theme="color"] nav button[data-tab="set"].on{color:#ea580c}
+html[data-theme="color"] #e-save{background:linear-gradient(90deg,#f97316,#ef4444)}
+/* ===== 紫ベースの追加装飾 ===== */
+html[data-theme="purple"] header{background:linear-gradient(135deg,#3b0764,#6d28d9)}
+html[data-theme="purple"] .btn:not(.sub):not(.red){background:linear-gradient(135deg,#5b21b6,#7c3aed)}
 </style>
 </head>
 <body>
@@ -148,10 +203,15 @@ h3{font-size:15px;margin:4px 0 6px}
   <input id="c-q" placeholder="機種名で絞込" style="margin:8px 0">
   <div id="c-out"></div>
   <button class="btn" id="c-add">＋ 機種を追加</button>
+  <button class="btn sub" id="c-import">表から一括取り込み（スプレッドシート貼り付け）</button>
 </section>
 
 <!-- 設定 -->
 <section id="t-set" class="tab">
+  <div class="card">
+    <h3>見た目（テーマ）</h3>
+    <div class="themes"><button data-t="clear">見やすく</button><button data-t="purple">紫ベース</button><button data-t="color">カラフル</button></div>
+  </div>
   <div class="card">
     <h3>この端末の店舗</h3>
     <select id="s-store"></select>
@@ -184,7 +244,7 @@ h3{font-size:15px;margin:4px 0 6px}
     <h3>暗号化パスワード</h3>
     <div id="k-state" style="font-weight:600;margin:4px 0 8px"></div>
     <input id="k-pass" type="password" autocomplete="off" placeholder="パスワード（10文字以上）">
-    <label class="ck" style="color:#111827;font-size:14px;margin-top:10px"><input type="checkbox" id="k-remember" checked>この端末に記憶する（次回から入力不要）</label>
+    <label class="ck" style="color:var(--text);font-size:14px;margin-top:10px"><input type="checkbox" id="k-remember" checked>この端末に記憶する（次回から入力不要）</label>
     <button class="btn" id="k-unlock">パスワードを入力／暗号化を開始</button>
     <button class="btn sub" id="k-forget">この端末の記憶を消す</button>
     <p class="muted">GitHubのデータはこのパスワードで暗号化され、GitHub側からは読めません。全店共通のパスワードを1つ使います。忘れると復元できません。</p>
@@ -388,6 +448,11 @@ async function flush(){
         if(i>=0)list[i]=Object.assign(list[i],op.m);else list.push(op.m);
         return list;
       },`機種情報: ${op.m.name}`,[]);
+    }else if(op.type==='mbulk'){
+      await updateJSON('machines.json',list=>{
+        op.list.forEach(m=>{const i=list.findIndex(x=>x.id===m.id);if(i>=0)list[i]=Object.assign(list[i],m);else list.push(m)});
+        return list;
+      },'',[]);
     }else if(op.type==='mdel'){
       await updateJSON('machines.json',list=>list.filter(x=>x.id!==op.id),`機種削除: ${op.name}`,[]);
     }else if(op.type==='config'){
@@ -448,7 +513,9 @@ function machineInfoLine(m){
   if(!m)return '新規機種（保存時に共通リストへ登録）';
   const b=[];
   if(m.maker)b.push(esc(m.maker));
-  b.push(m.sales?'販売'+Number(m.sales).toLocaleString()+'台':'販売台数未入力');
+  b.push(m.sales?'販売'+Number(m.sales).toLocaleString()+'台'+(m.salesNote?'（'+esc(m.salesNote)+'）':''):(m.salesNote?'販売 '+esc(m.salesNote):'販売台数未入力'));
+  if(m.kubun)b.push(esc(m.kubun));
+  if(m.senno)b.push('先納品:'+esc(m.senno));
   if(m.kireki)b.push(esc(m.kireki)+(m.kirekiNote?'（'+esc(m.kirekiNote)+'）':''));
   return b.join(' / ');
 }
@@ -507,7 +574,7 @@ function renderMine(){
     const m=getM(r.mid);const t=recTotal(r);
     return `<div class="card"><div class="mc top" style="display:flex;justify-content:space-between"><span class="name">${esc(m?mLabel(m):r.name)}</span><span class="score"><span class="st">${starStr(t)}</span> ${fmt(t)}</span></div>
       <div style="font-size:13px;margin-top:2px">販売台数 <b>${m&&m.sales?Number(m.sales).toLocaleString()+'台':'未入力'}</b></div>
-      <div class="muted">希望${r.units||0}台${r._local?'・<b style="color:#dc2626">未送信</b>':''}</div>
+      <div style="font-size:15px">自店希望台数 <b style="font-size:20px;color:var(--primary)">${r.units||0}</b>台${r._local?'　<b style="color:#dc2626;font-size:13px">未送信</b>':''}</div>
       ${r.comment?`<div class="muted" style="white-space:pre-wrap">${esc(r.comment)}</div>`:''}
       <div class="acts"><button class="btn sm sub" data-edit="${esc(r.mid)}">修正</button><button class="btn sm sub" data-del="${esc(r.mid)}" style="color:#b91c1c">削除</button></div></div>`;
   }).join(''):'<p class="muted">まだ評価がありません。</p>';
@@ -542,13 +609,13 @@ function storeGrid(row){
 }
 function missLine(r){
   return `<div style="margin-top:6px;font-size:13px">${r.missing.length
-    ?`<span style="color:#b91c1c;font-weight:600">未記入 ${r.missing.length}店：</span>${r.missing.map(s=>`<span class="badge warn">${esc(s.name)}</span>`).join('')}`
+    ?`<span style="color:var(--danger);font-weight:800">未記入 ${r.missing.length}店：</span>${r.missing.map(s=>`<span class="badge warn">${esc(s.name)}</span>`).join('')}`
     :'<span class="badge ok">全店記入済</span>'}</div>`;
 }
 function aggCard(r,sel,attr){
   return `<div class="card mc" data-detail="${esc(r.m.id)}">
       <div class="top"><label class="ck name"><input type="checkbox" ${attr}="${esc(r.m.id)}" ${sel.has(r.m.id)?'checked':''}>${esc(mLabel(r.m))}</label><span class="score"><span class="st">${starStr(r.overall)}</span> ${fmt(r.overall)}</span></div>
-      <div class="muted">評価 ${r.recs.length}/${config.stores.length}店・台数計 <b style="color:#111827">${r.unitSum}台</b>${r.m.sales?'・販売'+Number(r.m.sales).toLocaleString()+'台':''}${r.m.ended?'・終了 '+esc(r.m.endedAt||''):''}</div>
+      <div class="muted">評価 ${r.recs.length}/${config.stores.length}店・台数計 <b style="color:var(--text)">${r.unitSum}台</b>${r.m.sales?'・販売'+Number(r.m.sales).toLocaleString()+'台':''}${r.m.ended?'・終了 '+esc(r.m.endedAt||''):''}</div>
       ${storeGrid(r)}
       ${missLine(r)}
     </div>`;
@@ -629,11 +696,88 @@ function renderCheck(){
     <div class="row" style="margin-top:6px"><span style="flex:none;font-size:13px">販売台数</span>
       <input type="number" inputmode="numeric" data-sales="${esc(m.id)}" value="${esc(m.sales||'')}" placeholder="未入力" style="padding:6px 8px;${m.sales?'':'border-color:#f59e0b;background:#fffbeb'}"><span style="flex:none;font-size:13px">台</span></div>
     <div><span class="badge ${m.kireki==='機歴'?'warn':m.kireki?'ok':'warn'}">${esc(m.kireki||'機歴 未入力')}</span>
-    ${m.date?'':'<span class="badge warn">導入日 未入力</span>'}${m.maker?`<span class="badge">${esc(m.maker)}</span>`:''}</div>
+    ${m.date?'':'<span class="badge warn">導入日 未入力</span>'}${m.maker?`<span class="badge">${esc(m.maker)}</span>`:''}${m.kubun?`<span class="badge">${esc(m.kubun)}</span>`:''}${m.senno?`<span class="badge">先納品 ${esc(m.senno)}</span>`:''}${m.salesNote?`<span class="badge">${esc(m.salesNote)}</span>`:''}</div>
     ${m.kirekiNote?`<div class="muted">${esc(m.kirekiNote)}</div>`:''}
     <div style="margin-top:6px;font-size:13px">${r.missing.length
-      ?`<span style="color:#b91c1c;font-weight:600">評価未記入 ${r.missing.length}店：</span>${r.missing.map(s=>`<span class="badge warn">${esc(s.name)}</span>`).join('')}`
+      ?`<span style="color:var(--danger);font-weight:800">評価未記入 ${r.missing.length}店：</span>${r.missing.map(s=>`<span class="badge warn">${esc(s.name)}</span>`).join('')}`
       :'<span class="badge ok">全店評価済</span>'}</div></div>`}).join('')).join(''):'<p class="muted">該当なし</p>';
+}
+/* ---------- 表からの一括取り込み ---------- */
+const COLS={maker:/メーカー/,date:/導入|日付|月/,senno:/先納/,sales:/販売/,name:/機種/,kubun:/本体|パネル|リユース|区分/};
+const DEF_ORDER=['maker','date','senno','sales','name','kubun'];   // ヘッダー無しのときの列順（シートと同じ）
+function parseTSV(text){
+  // セル内改行（"…"）にも対応
+  const rows=[];let row=[],cell='',q=false;
+  for(let i=0;i<text.length;i++){const c=text[i];
+    if(q){if(c==='"'&&text[i+1]==='"'){cell+='"';i++}else if(c==='"')q=false;else cell+=c}
+    else if(c==='"'&&cell==='')q=true;
+    else if(c==='\t'){row.push(cell);cell=''}
+    else if(c==='\n'||c==='\r'){if(c==='\r'&&text[i+1]==='\n')i++;row.push(cell);rows.push(row);row=[];cell=''}
+    else cell+=c}
+  if(cell||row.length){row.push(cell);rows.push(row)}
+  return rows.map(r=>r.map(x=>x.replace(/\s+/g,' ').trim()));
+}
+function toDate(md){
+  const m=String(md).match(/(?:(\d{4})[\/\-.年])?(\d{1,2})[\/\-.月](\d{1,2})/);if(!m)return '';
+  const now=new Date();let y=m[1]?+m[1]:now.getFullYear();
+  const d=new Date(y,+m[2]-1,+m[3]);
+  if(!m[1]&&d<new Date(now.getFullYear(),now.getMonth()-2,1))y++;      // 2か月以上前なら翌年扱い
+  return `${y}-${String(+m[2]).padStart(2,'0')}-${String(+m[3]).padStart(2,'0')}`;
+}
+function guessType(name){const n=name.normalize('NFKC');if(/^(L|S|スマスロ|パチスロ)/i.test(n))return 'スロット';if(/^(e|P|CR|PA|PF)/i.test(n))return 'パチンコ';return ''}
+function parseImport(text){
+  const rows=parseTSV(text).filter(r=>r.some(Boolean));
+  let map=null,start=0;
+  const h=rows[0]||[];
+  if(h.some(c=>COLS.name.test(c))){map={};h.forEach((c,i)=>{for(const[k,re] of Object.entries(COLS))if(map[k]==null&&re.test(c)){map[k]=i;break}});start=1}
+  else{map={};DEF_ORDER.forEach((k,i)=>map[k]=i)}
+  const out=[];
+  for(const r of rows.slice(start)){
+    const g=k=>map[k]!=null?(r[map[k]]||''):'';
+    const name=g('name');
+    if(!name){                         // 結合セルの続き行 → 区分だけ追加
+      const prev=out[out.length-1],kb=g('kubun');
+      if(prev&&kb&&!prev.kubun.split('・').includes(kb))prev.kubun=prev.kubun?prev.kubun+'・'+kb:kb;
+      continue}
+    const sraw=g('sales'),snum=(sraw.replace(/,/g,'').match(/\d+/)||[''])[0];
+    out.push({name,maker:g('maker'),date:toDate(g('date')),senno:g('senno'),
+      sales:snum?+snum:'',salesNote:/^[\d,]+$/.test(sraw)?'':sraw,kubun:g('kubun'),type:guessType(name)});
+  }
+  return out;
+}
+function openImport(){
+  openModal(`<div class="card">
+    <h3>表から一括取り込み</h3>
+    <p class="muted">スプレッドシートで範囲を選択してコピー → 下に貼り付け。見出し行ごとコピーすると列を自動判別します（見出し無しの場合：メーカー／導入月／先納品／販売台数／機種名／区分 の順）。同じ機種名は上書き更新、評価データは消えません。</p>
+    <textarea id="im-text" style="min-height:140px" placeholder="ここに貼り付け"></textarea>
+    <button class="btn sub" id="im-prev">内容を確認</button>
+    <div id="im-out"></div>
+    <button class="btn sub" data-close>閉じる</button>
+  </div>`);
+  let parsed=[];
+  $('#im-prev').onclick=()=>{
+    parsed=parseImport($('#im-text').value);
+    if(!parsed.length){$('#im-out').innerHTML='<p class="muted">機種名の列が読み取れませんでした</p>';return}
+    const nNew=parsed.filter(p=>!findMachine(p.name)).length;
+    $('#im-out').innerHTML=`<p style="margin:10px 0 6px">新規 <b>${nNew}</b> ／ 更新 <b>${parsed.length-nNew}</b> 機種</p>
+      <div style="overflow-x:auto;max-height:40vh"><table><tr><th></th><th>導入</th><th>機種名</th><th>種別</th><th>メーカー</th><th>販売</th><th>区分</th></tr>
+      ${parsed.map(p=>`<tr><td>${findMachine(p.name)?'<span class="badge">更新</span>':'<span class="badge ok">新規</span>'}</td><td>${esc(mDate(p)||'−')}</td><td>${esc(p.name)}</td><td>${esc(p.type||'?')}</td><td>${esc(p.maker)}</td>
+        <td>${p.sales?Number(p.sales).toLocaleString():''}${p.salesNote?'<br><span class="muted">'+esc(p.salesNote)+'</span>':''}</td><td>${esc(p.kubun)}</td></tr>`).join('')}</table></div>
+      <button class="btn" id="im-go">この内容で取り込む</button>`;
+    $('#im-go').onclick=()=>{
+      const now=new Date().toISOString(),list=[];
+      parsed.forEach(p=>{
+        const ex=findMachine(p.name);
+        const m=ex?Object.assign(clone(ex),Object.fromEntries(Object.entries(p).filter(([k,v])=>v!==''&&!(k==='type'&&ex.type))))
+                  :Object.assign({id:uid('m'),at:now,createdBy:me.store},p);
+        m.updatedAt=now;m.updatedBy=me.store;
+        const i=machines.findIndex(x=>x.id===m.id);if(i>=0)machines[i]=m;else machines.push(m);
+        list.push(m);
+      });
+      pending.push({type:'mbulk',list});savePending();cacheAll();
+      closeModal();toast(`${list.length}機種を取り込みました`);renderAll();loadAll();
+    };
+  };
 }
 function openMachineEdit(id){
   const m=id?clone(machines.find(x=>x.id===id)):{id:uid('m'),name:'',at:new Date().toISOString(),createdBy:me.store};
@@ -647,6 +791,9 @@ function openMachineEdit(id){
     <div><label>販売台数</label><input id="m-sales" type="number" inputmode="numeric" value="${esc(m.sales||'')}"></div></div>
     <label>機歴</label><select id="m-kireki">${['','機歴','機歴以外'].map(t=>`<option ${t===(m.kireki||'')?'selected':''}>${t}</option>`).join('')}</select>
     <label>機歴条件メモ（対象機種・台数など）</label><input id="m-kirekiNote" value="${esc(m.kirekiNote||'')}">
+    <div class="row"><div><label>区分（本体・パネル・リユース）</label><input id="m-kubun" value="${esc(m.kubun||'')}"></div>
+    <div><label>先納品対応</label><input id="m-senno" value="${esc(m.senno||'')}"></div></div>
+    <label>販売台数の備考（合算・ユース等）</label><input id="m-salesNote" value="${esc(m.salesNote||'')}">
     <label>メモ</label><textarea id="m-memo">${esc(m.memo||'')}</textarea>
     <button class="btn" id="m-save">保存</button>
     <button class="btn sub" data-close>キャンセル</button>
@@ -657,6 +804,7 @@ function openMachineEdit(id){
     const dup=machines.find(x=>x.id!==m.id&&key(x.name)===key(name));if(dup)return toast('同名の機種が既にあります');
     Object.assign(m,{name,maker:norm($('#m-maker').value),type:$('#m-type').value,date:$('#m-date').value,
       sales:$('#m-sales').value?+$('#m-sales').value:'',kireki:$('#m-kireki').value,kirekiNote:$('#m-kirekiNote').value.trim(),memo:$('#m-memo').value.trim(),
+      kubun:$('#m-kubun').value.trim(),senno:$('#m-senno').value.trim(),salesNote:$('#m-salesNote').value.trim(),
       updatedBy:me.store,updatedAt:new Date().toISOString()});
     const i=machines.findIndex(x=>x.id===m.id);if(i>=0)machines[i]=m;else machines.push(m);
     pending.push({type:'machine',m});savePending();cacheAll();
@@ -766,12 +914,17 @@ function bind(){
   });
   $('#l-filter').addEventListener('click',e=>{const b=e.target.closest('[data-f]');if(!b)return;listFilter=b.dataset.f;renderList()});
   $('#c-add').onclick=()=>openMachineEdit(null);
+  $('#c-import').onclick=openImport;
 
   $('#modal').addEventListener('click',e=>{
     if(e.target.id==='modal'||e.target.closest('[data-close]'))return closeModal();
     const me2=e.target.closest('[data-myedit]');if(me2){closeModal();startEdit(me2.dataset.myedit)}
   });
 
+  const markTheme=()=>$$('.themes button').forEach(b=>b.classList.toggle('on',b.dataset.t===(document.documentElement.dataset.theme||'clear')));
+  markTheme();
+  $('.themes').addEventListener('click',e=>{const b=e.target.closest('[data-t]');if(!b)return;
+    document.documentElement.dataset.theme=b.dataset.t;try{localStorage.setItem('kh_theme',b.dataset.t)}catch(x){}markTheme()});
   $('#s-store').onchange=()=>{me.store=$('#s-store').value;ls.set('me2',me);clearForm();renderAll()};
   $('#s-lock').onclick=async()=>{
     if(!me.locked){if(!me.store)return toast('先に店舗を選択');me.locked=true;ls.set('me2',me);renderAll();return toast('固定しました')}
