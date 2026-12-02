@@ -1,0 +1,828 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#1f2937">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>機種評価メモ</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;font-family:-apple-system,"Hiragino Sans","Noto Sans JP",sans-serif;background:#f3f4f6;color:#111827;font-size:15px;padding-bottom:calc(64px + env(safe-area-inset-bottom))}
+header{position:sticky;top:0;z-index:5;background:#1f2937;color:#fff;display:flex;align-items:center;gap:8px;padding:10px 12px;padding-top:calc(10px + env(safe-area-inset-top))}
+header h1{font-size:17px;margin:0;flex:1}
+#me-chip{font-size:12px;background:#374151;padding:3px 8px;border-radius:999px}
+#sync{font-size:11px;color:#9ca3af}
+header button{background:#374151;color:#fff;border:0;border-radius:8px;padding:6px 10px;font-size:16px}
+main{padding:12px;max-width:640px;margin:0 auto}
+.tab{display:none}.tab.on{display:block}
+.card{background:#fff;border-radius:12px;padding:12px;margin-bottom:10px;box-shadow:0 1px 2px rgba(0,0,0,.06)}
+label{display:block;font-size:12px;color:#6b7280;margin:10px 0 4px}
+input,select,textarea{width:100%;font-size:16px;padding:10px;border:1px solid #d1d5db;border-radius:8px;background:#fff;color:#111827}
+textarea{min-height:70px;resize:vertical}
+.row{display:flex;gap:8px;align-items:center}
+.row>*{flex:1}
+.btn{display:block;width:100%;border:0;border-radius:10px;padding:13px;font-size:16px;font-weight:600;background:#2563eb;color:#fff;margin-top:12px}
+.btn.sub{background:#e5e7eb;color:#111827}
+.btn.red{background:#dc2626}
+.btn.sm{display:inline-block;width:auto;padding:8px 12px;font-size:14px;margin:0}
+.stepper{display:flex;align-items:center;gap:6px}
+.stepper button{width:44px;height:44px;border:0;border-radius:8px;background:#e5e7eb;font-size:20px}
+.stepper input{text-align:center;flex:1}
+.item{display:flex;align-items:center;justify-content:space-between;padding:8px 0;border-bottom:1px solid #f3f4f6}
+.item:last-child{border-bottom:0}
+.item .nm{font-size:14px;font-weight:600}
+.stars{display:flex;gap:2px}
+.stars span{font-size:30px;line-height:1;color:#d1d5db;padding:0 2px;cursor:pointer;user-select:none}
+.stars span.on{color:#f59e0b}
+.st{color:#f59e0b;letter-spacing:1px}
+.total{font-size:22px;font-weight:700;text-align:center;margin-top:8px}
+.muted{color:#6b7280;font-size:12px}
+.badge{display:inline-block;font-size:11px;padding:2px 6px;border-radius:6px;background:#eef2ff;color:#3730a3;margin:2px 4px 0 0}
+.badge.warn{background:#fef3c7;color:#92400e}
+.badge.ok{background:#dcfce7;color:#166534}
+.mc{cursor:pointer}
+.mc .top{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.mc .name{font-weight:700;font-size:16px}
+.mc .score{font-size:20px;font-weight:700;white-space:nowrap}
+.bars{display:grid;grid-template-columns:auto 1fr auto;gap:3px 8px;font-size:12px;margin-top:8px;align-items:center}
+.bar{height:8px;background:#f3f4f6;border-radius:4px;overflow:hidden}
+.bar i{display:block;height:100%;background:#f59e0b}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th,td{padding:6px 4px;border-bottom:1px solid #f3f4f6;text-align:left;vertical-align:top}
+th{color:#6b7280;font-weight:600;font-size:12px}
+nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:#fff;border-top:1px solid #e5e7eb;padding-bottom:env(safe-area-inset-bottom);z-index:5}
+nav button{flex:1;border:0;background:none;padding:8px 0 10px;font-size:11px;color:#6b7280}
+nav button b{display:block;font-size:20px;margin-bottom:2px}
+nav button.on{color:#2563eb}
+#modal{display:none;position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:10;align-items:flex-end;justify-content:center}
+#modal.on{display:flex}
+#modal .sheet{background:#f3f4f6;width:100%;max-width:640px;max-height:90vh;overflow:auto;border-radius:16px 16px 0 0;padding:14px;padding-bottom:calc(20px + env(safe-area-inset-bottom))}
+#ask{display:none;position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:30;align-items:center;justify-content:center;padding:20px}
+#ask.on{display:flex}
+#ask .box{background:#fff;border-radius:14px;padding:18px;width:100%;max-width:420px}
+#ask-msg{white-space:pre-wrap;font-size:15px;line-height:1.6;max-height:50vh;overflow:auto}
+#ask .btn{margin-top:0}
+.tgl{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:10px;padding:12px;border-radius:10px;background:#f3f4f6;font-size:14px;cursor:pointer}
+.tgl b{font-size:14px;padding:6px 14px;border-radius:999px;background:#d1d5db;color:#374151;white-space:nowrap}
+.tgl.on b{background:#2563eb;color:#fff}
+#toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:#111827;color:#fff;padding:10px 16px;border-radius:999px;font-size:14px;opacity:0;transition:.2s;pointer-events:none;z-index:20;white-space:nowrap}
+#toast.on{opacity:.95}
+.lock{font-size:13px;display:flex;align-items:center;gap:6px;margin-top:8px}
+.lock input{width:auto}
+h3{font-size:15px;margin:4px 0 6px}
+.seg{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px}
+.seg button{flex:none;border:1px solid #d1d5db;background:#fff;border-radius:999px;padding:6px 12px;font-size:13px}
+.seg button.on{background:#1f2937;color:#fff;border-color:#1f2937}
+.sg{display:grid;grid-template-columns:repeat(auto-fit,minmax(72px,1fr));gap:6px;margin-top:8px}
+.sg div{background:#f9fafb;border-radius:8px;padding:6px;text-align:center;font-size:12px}
+.sg div b{display:block;font-size:16px}
+.sg div.none{color:#9ca3af}
+.sg div.none b{color:#dc2626;font-size:12px}
+.ml{display:flex;gap:6px;align-items:center;margin-bottom:6px}
+.ml input{flex:1}
+.ml button{flex:none;width:40px;height:40px;border:0;border-radius:8px;background:#e5e7eb;font-size:16px}
+.ml button.del{background:#fee2e2;color:#b91c1c}
+.acts{display:flex;gap:6px;margin-top:8px}
+.acts button{flex:1}
+.endbar{position:sticky;top:54px;z-index:3;display:flex;justify-content:space-between;align-items:center;background:#f3f4f6;padding:8px 0;font-size:13px}
+.ck{display:flex;align-items:center;gap:8px}
+.ck input{width:22px;height:22px;flex:none;margin:0}
+.gh{font-size:14px;font-weight:700;margin:14px 0 6px;padding:4px 10px;border-radius:6px;background:#1f2937;color:#fff}
+.gh.s{background:#7c3aed}
+#e-editing{display:none;background:#fef3c7;color:#92400e;font-size:13px;padding:6px 10px;border-radius:8px;margin-bottom:8px}
+</style>
+</head>
+<body>
+<header>
+  <h1>機種評価メモ</h1>
+  <span id="me-chip">店舗未設定</span>
+  <button id="reload" title="再読込">↻</button>
+</header>
+<div style="text-align:right;padding:2px 12px 0" id="sync" class="muted"></div>
+<main>
+
+<!-- 評価 -->
+<section id="t-eval" class="tab on">
+  <div class="card">
+    <div id="e-editing"></div>
+    <label style="margin-top:0">機種（機種ベースに登録した機種から選択）</label>
+    <select id="e-mid" style="font-size:17px;font-weight:600"></select>
+    <div id="e-minfo" class="muted" style="margin-top:4px"></div>
+    <label>希望台数</label>
+    <div class="stepper"><button data-step="-1">−</button><input id="e-units" type="number" inputmode="numeric" min="0" value="0"><button data-step="1">＋</button></div>
+  </div>
+  <div class="card" id="e-items"></div>
+  <div class="card">
+    <div class="total" id="e-total">総合 −</div>
+    <label>コメント</label>
+    <textarea id="e-comment" placeholder="気になった点・導入判断メモ"></textarea>
+    <button class="btn" id="e-save">保存</button>
+    <button class="btn sub" id="e-clear">クリア</button>
+  </div>
+  <h3 id="e-mine-h">この店舗の評価</h3>
+  <div id="e-mine"></div>
+</section>
+
+<!-- 集計 -->
+<section id="t-list" class="tab">
+  <input id="l-q" placeholder="機種名で絞込" style="margin-bottom:8px">
+  <div class="seg" id="l-filter"><button data-f="" class="on">全て</button><button data-f="miss">未記入店舗あり</button></div>
+  <div class="endbar"><span id="l-selcnt">0件選択</span><button class="btn sm red" id="l-endexec" disabled>終了へ移動（実行）</button></div>
+  <div id="l-out"></div>
+  <button class="btn sub" id="l-csv">CSV出力</button>
+</section>
+
+<!-- 終了 -->
+<section id="t-end" class="tab">
+  <input id="x-q" placeholder="機種名で絞込" style="margin-bottom:8px">
+  <div class="endbar"><span id="x-selcnt">0件選択</span><button class="btn sm" id="x-restore" disabled>集計に戻す（実行）</button></div>
+  <div id="x-out"></div>
+</section>
+
+<!-- チェック -->
+<section id="t-check" class="tab">
+  <div class="seg" id="c-filter">
+    <button data-f="" class="on">全て</button><button data-f="miss">未記入あり</button><button data-f="info">販売台数・機歴 未入力</button><button data-f="nodate">導入日 未入力</button>
+  </div>
+  <input id="c-q" placeholder="機種名で絞込" style="margin:8px 0">
+  <div id="c-out"></div>
+  <button class="btn" id="c-add">＋ 機種を追加</button>
+</section>
+
+<!-- 設定 -->
+<section id="t-set" class="tab">
+  <div class="card">
+    <h3>この端末の店舗</h3>
+    <select id="s-store"></select>
+    <div class="tgl" id="s-lock"><span>この端末で店舗を固定</span><b id="s-lockst">OFF</b></div>
+  </div>
+  <div class="card">
+    <h3>店舗マスタ（共通）</h3>
+    <div id="s-stores"></div>
+    <div class="ml"><input id="s-storeadd" placeholder="新しい店舗名"><button id="s-storeaddbtn">＋</button></div>
+  </div>
+  <div class="card">
+    <h3>評価項目（共通）</h3>
+    <div id="s-items"></div>
+    <div class="ml"><input id="s-itemadd" placeholder="新しい項目名"><button id="s-itemaddbtn">＋</button></div>
+    <p class="muted">項目を削除しても過去の点数データは残ります（集計から外れるだけ）。</p>
+  </div>
+  <button class="btn" id="s-cfgsave">店舗・項目を保存</button>
+  <div class="card" style="margin-top:12px">
+    <h3>GitHub接続</h3>
+    <div class="row"><div><label>Owner</label><input id="g-owner" autocapitalize="off"></div><div><label>Repo</label><input id="g-repo" autocapitalize="off"></div></div>
+    <label>Branch</label><input id="g-branch" autocapitalize="off" placeholder="main">
+    <label>Token（Fine-grained PAT：対象リポジトリのContents読み書きのみ）</label>
+    <input id="g-token" type="password" autocapitalize="off" autocomplete="off">
+    <button class="btn" id="g-save">保存して接続テスト</button>
+  </div>
+  <div class="card">
+    <h3>暗号化パスワード</h3>
+    <p class="muted">GitHubに保存するデータはすべてこのパスワードで暗号化されます。GitHub側からは中身が読めません。忘れると復元できません。</p>
+    <div id="k-state" style="font-weight:600;margin:6px 0"></div>
+    <input id="k-pass" type="password" autocomplete="off" placeholder="パスワード（10文字以上）">
+    <button class="btn" id="k-unlock">この端末でパスワードを入力</button>
+    <button class="btn sub" id="g-init">リポジトリを初期化（初回1回だけ）</button>
+    <button class="btn sub" id="g-link">他端末用の設定リンクをコピー</button>
+    <p class="muted">設定リンクは暗号化パスワードで暗号化されます。リンクだけ流出しても使えません（パスワードはリンクと別経路で伝える）。</p>
+  </div>
+  <div class="card">
+    <h3>この端末から消去</h3>
+    <button class="btn red" id="k-wipe">この端末の設定・キャッシュを全消去</button>
+  </div>
+  <div class="card">
+    <h3>未送信データ</h3>
+    <div id="s-pending" class="muted"></div>
+    <button class="btn sub" id="s-flush">今すぐ送信</button>
+  </div>
+</section>
+
+</main>
+<nav>
+  <button data-tab="eval" class="on"><b>✎</b>評価</button>
+  <button data-tab="list"><b>☰</b>集計</button>
+  <button data-tab="check"><b>▤</b>機種ベース</button>
+  <button data-tab="end"><b>■</b>終了</button>
+  <button data-tab="set"><b>⚙</b>設定</button>
+</nav>
+<div id="modal"><div class="sheet" id="sheet"></div></div>
+<div id="ask"><div class="box"><div id="ask-msg"></div><div class="acts"><button class="btn sub" id="ask-no">キャンセル</button><button class="btn" id="ask-yes">OK</button></div></div></div>
+<div id="toast"></div>
+
+<script>
+'use strict';
+const DEF_CONFIG={
+  stores:[],
+  items:[{k:'k1',n:'自店客層'},{k:'k2',n:'演出'},{k:'k3',n:'面白さ'},{k:'k4',n:'版権力'},{k:'k5',n:'スペック'}]
+};
+const $=s=>document.querySelector(s);
+const $$=s=>Array.from(document.querySelectorAll(s));
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const norm=s=>String(s||'').replace(/\s+/g,' ').trim();
+const key=s=>norm(s).normalize('NFKC').toLowerCase().replace(/\s/g,'');
+const uid=p=>p+Date.now().toString(36)+Math.random().toString(36).slice(2,5);
+const clone=o=>JSON.parse(JSON.stringify(o));
+const ls={
+  get(k,d){try{const v=localStorage.getItem('kh_'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},
+  set(k,v){try{localStorage.setItem('kh_'+k,JSON.stringify(v))}catch(e){}}
+};
+
+let gcfg=ls.get('gh',{owner:'',repo:'',branch:'main',token:''});
+let me=ls.get('me2',{store:'',locked:false});
+let config=normConfig(ls.get('c_config',DEF_CONFIG));
+let machines=ls.get('c_machines',[]);
+let evals=ls.get('c_evals2',{});        // {店舗ID:[記録]}
+let pending=ls.get('pending2',[]);
+const sha={};
+let form={scores:{}};
+let editMid=null;                        // 編集中の記録の機種ID
+let draft=null,dirty=false;              // 設定マスタの編集中データ
+let checkFilter='',listFilter='';
+const mDate=m=>{const d=(m&&m.date||'').split('-');return d.length===3?`${+d[1]}/${+d[2]}～`:''};
+const mLabel=m=>m?(mDate(m)?mDate(m)+'\u3000':'')+m.name:'(削除済機種)';
+const sortMachines=a=>a.slice().sort((x,y)=>(y.date||'').localeCompare(x.date||'')||x.name.localeCompare(y.name,'ja'));
+const active=()=>machines.filter(m=>!m.ended);
+const GROUPS=[{t:'パチンコ',lb:'P　パチンコ',c:''},{t:'スロット',lb:'S　スロット',c:'s'},{t:'',lb:'種別未設定',c:''}];
+function grouped(list){   // 導入開始日の新しい順、P→S→未設定
+  return GROUPS.map(g=>({g,list:sortMachines(list.filter(m=>g.t?m.type===g.t:(m.type!=='パチンコ'&&m.type!=='スロット')))})).filter(x=>x.list.length);
+}
+let selEnd=new Set(),selRestore=new Set();
+
+function normConfig(c){
+  c=Object.assign(clone(DEF_CONFIG),c||{});
+  c.stores=(c.stores||[]).map((s,i)=>typeof s==='string'?{id:'s'+(i+1),name:s}:s);
+  if(!Array.isArray(c.items))c.items=clone(DEF_CONFIG.items);
+  delete c.evaluators;
+  return c;
+}
+function cacheAll(){ls.set('c_config',config);ls.set('c_machines',machines);ls.set('c_evals2',evals)}
+function savePending(){ls.set('pending2',pending)}
+function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove('on'),1800)}
+function setSync(m){$('#sync').textContent=m}
+const storeName=id=>(config.stores.find(s=>s.id===id)||{}).name||'(削除済店舗)';
+const starStr=n=>{const r=Math.round(n||0);return '★'.repeat(r)+'☆'.repeat(5-r)};
+const fmt=n=>n==null?'−':n.toFixed(1);
+const mean=a=>a.length?a.reduce((x,y)=>x+y,0)/a.length:null;
+function recTotal(r){return mean(config.items.map(it=>r.scores?.[it.k]).filter(v=>v>0))}
+
+/* ---------- GitHub ---------- */
+function b64enc(str){const b=new TextEncoder().encode(str);let s='';for(let i=0;i<b.length;i+=0x8000)s+=String.fromCharCode.apply(null,b.subarray(i,i+0x8000));return btoa(s)}
+function b64dec(b){const s=atob(b.replace(/\n/g,''));const u=new Uint8Array(s.length);for(let i=0;i<s.length;i++)u[i]=s.charCodeAt(i);return new TextDecoder().decode(u)}
+const ready=()=>gcfg.owner&&gcfg.repo&&gcfg.token;
+/* ---------- 暗号化（AES-GCM 256 / PBKDF2） ---------- */
+let cryptKey=null;
+const u8b64=u=>{let s='';for(let i=0;i<u.length;i+=0x8000)s+=String.fromCharCode.apply(null,u.subarray(i,i+0x8000));return btoa(s)};
+const b64u8=b=>Uint8Array.from(atob(b),c=>c.charCodeAt(0));
+const rnd=n=>u8b64(crypto.getRandomValues(new Uint8Array(n)));
+async function deriveKey(pass,salt){
+  const base=await crypto.subtle.importKey('raw',new TextEncoder().encode(pass),'PBKDF2',false,['deriveKey']);
+  return crypto.subtle.deriveKey({name:'PBKDF2',salt:b64u8(salt),iterations:310000,hash:'SHA-256'},base,{name:'AES-GCM',length:256},true,['encrypt','decrypt']);
+}
+async function encObj(key,obj){
+  const iv=crypto.getRandomValues(new Uint8Array(12));
+  const ct=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv},key,new TextEncoder().encode(JSON.stringify(obj))));
+  return {enc:1,iv:u8b64(iv),ct:u8b64(ct)};
+}
+async function decObj(key,o){
+  const pt=await crypto.subtle.decrypt({name:'AES-GCM',iv:b64u8(o.iv)},key,b64u8(o.ct));
+  return JSON.parse(new TextDecoder().decode(pt));
+}
+async function saveKey(key){ls.set('key',u8b64(new Uint8Array(await crypto.subtle.exportKey('raw',key))));cryptKey=key}
+async function loadKey(){const r=ls.get('key',null);if(r)cryptKey=await crypto.subtle.importKey('raw',b64u8(r),{name:'AES-GCM'},true,['encrypt','decrypt'])}
+async function unlockRepo(pass){      // リポジトリのcrypt.jsonでパスワード照合
+  const c=await getJSON('crypt.json');
+  if(!c)throw new Error('リポジトリが未初期化です');
+  const key=await deriveKey(pass,c.salt);
+  try{if((await decObj(key,c.check))!=='kihyo-ok')throw 0}catch(e){throw new Error('パスワードが違います')}
+  await saveKey(key);
+}
+async function gh(path,opt={}){
+  if(!ready())throw new Error('GitHub未設定');
+  let url=`https://api.github.com/repos/${encodeURIComponent(gcfg.owner)}/${encodeURIComponent(gcfg.repo)}/contents/${path}`;
+  if(!opt.method)url+=`?ref=${encodeURIComponent(gcfg.branch||'main')}`;
+  const r=await fetch(url,{method:opt.method||'GET',cache:'no-store',
+    headers:{'Authorization':'Bearer '+gcfg.token,'Accept':'application/vnd.github+json'},
+    body:opt.body?JSON.stringify(opt.body):undefined});
+  if(r.status===404&&!opt.method)return null;
+  if(!r.ok){const e=new Error('GitHub '+r.status);e.status=r.status;throw e}
+  return r.json();
+}
+async function getJSON(path){
+  const j=await gh(path);
+  if(!j){delete sha[path];return null}
+  sha[path]=j.sha;
+  const raw=JSON.parse(b64dec(j.content||'')||'null');
+  if(raw&&raw.enc){if(!cryptKey)throw new Error('パスワード未入力');return decObj(cryptKey,raw)}
+  return raw;
+}
+async function putJSON(path,data){
+  if(path!=='crypt.json'){if(!cryptKey)throw new Error('パスワード未入力');data=await encObj(cryptKey,data)}
+  const body={message:'update',content:b64enc(JSON.stringify(data)),branch:gcfg.branch||'main'};   // コミット文に中身を書かない
+  if(sha[path])body.sha=sha[path];
+  const j=await gh(path,{method:'PUT',body});
+  sha[path]=j.content.sha;
+}
+async function updateJSON(path,fn,msg,def){
+  for(let i=0;i<4;i++){
+    let cur=await getJSON(path);
+    if(cur==null)cur=clone(def);
+    const next=fn(cur);
+    if(next===undefined)return cur;
+    try{await putJSON(path,next,msg);return next}
+    catch(e){if(e.status===409||e.status===422){await new Promise(r=>setTimeout(r,300+Math.random()*700));continue}throw e}
+  }
+  throw new Error('競合で保存失敗');
+}
+
+/* ---------- 同期 ---------- */
+async function flush(){
+  if(!ready()||!pending.length)return;
+  while(pending.length){
+    const op=pending[0];
+    if(op.type==='eval'){
+      const realId=op.rec.mid;
+      await updateJSON(`evals/${op.rec.store}.json`,arr=>{
+        arr=arr.filter(x=>x.mid!==realId&&x.mid!==op.oldMid);arr.push(op.rec);return arr;
+      },`評価: ${op.name} (${storeName(op.rec.store)})`,[]);
+    }else if(op.type==='edel'){
+      await updateJSON(`evals/${op.store}.json`,arr=>arr.filter(x=>x.mid!==op.mid),`評価削除: ${op.name} (${storeName(op.store)})`,[]);
+    }else if(op.type==='machine'){
+      await updateJSON('machines.json',list=>{
+        const i=list.findIndex(x=>x.id===op.m.id);
+        if(i>=0)list[i]=Object.assign(list[i],op.m);else list.push(op.m);
+        return list;
+      },`機種情報: ${op.m.name}`,[]);
+    }else if(op.type==='mdel'){
+      await updateJSON('machines.json',list=>list.filter(x=>x.id!==op.id),`機種削除: ${op.name}`,[]);
+    }else if(op.type==='config'){
+      await updateJSON('config.json',c=>Object.assign(c,op.data),'設定更新',DEF_CONFIG);
+    }
+    pending.shift();savePending();
+  }
+}
+async function loadAll(){
+  if(!ready()){setSync('GitHub未設定（端末内のみ）');renderAll();return}
+  if(!cryptKey){setSync('パスワード未入力（設定タブ）');renderAll();return}
+  setSync('同期中…');
+  try{
+    await flush();
+    const c=await getJSON('config.json');
+    if(c)config=normConfig(c);
+    const m=await getJSON('machines.json');
+    if(m)machines=m;
+    if(!c&&!m)toast('リポジトリ未初期化：設定タブで初期化してください');
+    const dir=await gh('evals');
+    const ev={};
+    if(Array.isArray(dir)){
+      await Promise.all(dir.filter(f=>f.name.endsWith('.json')).map(async f=>{
+        ev[f.name.slice(0,-5)]=(await getJSON('evals/'+f.name))||[];
+      }));
+    }
+    evals=ev;cacheAll();
+    const d=new Date();setSync(`同期 ${d.getHours()}:${String(d.getMinutes()).padStart(2,'0')}`);
+  }catch(e){
+    setSync(`未同期（${e.message}）${pending.length?' 未送信'+pending.length+'件':''}`);
+  }
+  renderAll();
+}
+
+/* ---------- 集計の元 ---------- */
+function findMachine(name){const k=key(name);return machines.find(m=>key(m.name)===k)}
+const getM=id=>machines.find(m=>m.id===id);
+function aggRow(m){
+  const by={};
+  config.stores.forEach(s=>{const r=(evals[s.id]||[]).find(x=>x.mid===m.id);if(r)by[s.id]=r});
+  const recs=Object.values(by);
+  const avg={};
+  config.items.forEach(it=>{avg[it.k]=mean(recs.map(r=>r.scores?.[it.k]).filter(v=>v>0))});
+  return {m,by,recs,avg,
+    overall:mean(recs.map(recTotal).filter(v=>v!=null)),
+    unitSum:recs.reduce((a,r)=>a+(+r.units||0),0),
+    last:recs.reduce((a,r)=>r.at>a?r.at:a,m.at||''),
+    missing:config.stores.filter(s=>!by[s.id])};
+}
+function machineInfoLine(m){
+  if(!m)return '新規機種（保存時に共通リストへ登録）';
+  const b=[];
+  if(m.maker)b.push(esc(m.maker));
+  b.push(m.sales?'販売'+Number(m.sales).toLocaleString()+'台':'販売台数未入力');
+  if(m.kireki)b.push(esc(m.kireki)+(m.kirekiNote?'（'+esc(m.kirekiNote)+'）':''));
+  return b.join(' / ');
+}
+
+/* ---------- 評価タブ ---------- */
+function renderEvalStatic(){
+  const st=config.stores.find(s=>s.id===me.store);
+  $('#me-chip').textContent=st?st.name+(me.locked?' 🔒':''):'店舗未設定';
+  $('#e-mine-h').textContent=st?`${st.name}の評価`:'この店舗の評価';
+  const sel=$('#e-mid'),cur=sel.value;
+  const done=new Set((evals[me.store]||[]).map(r=>r.mid));
+  const act=active();
+  sel.innerHTML=act.length?'<option value="">機種を選択</option>'+grouped(act).map(({g,list})=>`<optgroup label="${g.lb}">${list.map(m=>`<option value="${esc(m.id)}">${esc(mLabel(m))}${done.has(m.id)?'（評価済）':''}</option>`).join('')}</optgroup>`).join('')
+    :'<option value="">機種ベースタブで機種を登録してください</option>';
+  sel.value=act.some(m=>m.id===cur)?cur:'';
+  renderItemsForm();renderMine();
+}
+function renderItemsForm(){
+  $('#e-items').innerHTML=config.items.length?config.items.map(it=>{
+    const v=form.scores[it.k]||0;
+    return `<div class="item"><span class="nm">${esc(it.n)}</span><span class="stars" data-k="${it.k}">${
+      [1,2,3,4,5].map(i=>`<span data-v="${i}" class="${i<=v?'on':''}">${i<=v?'★':'☆'}</span>`).join('')}</span></div>`;
+  }).join(''):'<p class="muted">評価項目がありません（設定タブで追加）</p>';
+  const t=recTotal(form);
+  $('#e-total').innerHTML=t==null?'総合 −':`総合 <span class="st">${starStr(t)}</span> ${t.toFixed(1)}`;
+  const ed=$('#e-editing');
+  if(editMid){ed.style.display='block';ed.textContent=`編集中：${mLabel(getM(editMid))}（保存で上書き）`}
+  else ed.style.display='none';
+}
+function loadRecord(r){
+  form={scores:Object.assign({},r.scores)};editMid=r.mid;
+  $('#e-units').value=r.units||0;$('#e-comment').value=r.comment||'';
+  renderItemsForm();
+}
+function onNameChange(){
+  const m=getM($('#e-mid').value);
+  $('#e-minfo').innerHTML=m?machineInfoLine(m):'';
+  if(m&&m.id!==editMid&&!editMid){
+    const r=(evals[me.store]||[]).find(x=>x.mid===m.id);
+    if(r){loadRecord(r);$('#e-minfo').innerHTML+=' ／ <b>評価済み（修正モード）</b>'}
+  }
+}
+function startEdit(mid){
+  const r=(evals[me.store]||[]).find(x=>x.mid===mid);if(!r)return;
+  $('#e-mid').value=mid;
+  loadRecord(r);onNameChange();
+  switchTab('eval');window.scrollTo(0,0);
+}
+function clearForm(){form={scores:{}};editMid=null;$('#e-mid').value='';$('#e-units').value=0;$('#e-comment').value='';$('#e-minfo').textContent='';renderItemsForm()}
+function renderMine(){
+  if(!me.store){$('#e-mine').innerHTML='<p class="muted">設定タブでこの端末の店舗を選んでください。</p>';return}
+  const am=active();
+  const arr=(evals[me.store]||[]).filter(r=>am.some(m=>m.id===r.mid)).sort((a,b)=>am.indexOf(getM(a.mid))-am.indexOf(getM(b.mid)));
+  const order=grouped(am).flatMap(x=>x.list).map(m=>m.id);arr.sort((a,b)=>order.indexOf(a.mid)-order.indexOf(b.mid));
+  $('#e-mine').innerHTML=arr.length?arr.map(r=>{
+    const m=getM(r.mid);const t=recTotal(r);
+    return `<div class="card"><div class="mc top" style="display:flex;justify-content:space-between"><span class="name">${esc(m?mLabel(m):r.name)}</span><span class="score"><span class="st">${starStr(t)}</span> ${fmt(t)}</span></div>
+      <div style="font-size:13px;margin-top:2px">販売台数 <b>${m&&m.sales?Number(m.sales).toLocaleString()+'台':'未入力'}</b></div>
+      <div class="muted">希望${r.units||0}台${r._local?'・<b style="color:#dc2626">未送信</b>':''}</div>
+      ${r.comment?`<div class="muted" style="white-space:pre-wrap">${esc(r.comment)}</div>`:''}
+      <div class="acts"><button class="btn sm sub" data-edit="${esc(r.mid)}">修正</button><button class="btn sm sub" data-del="${esc(r.mid)}" style="color:#b91c1c">削除</button></div></div>`;
+  }).join(''):'<p class="muted">まだ評価がありません。</p>';
+}
+function saveEval(){
+  const store=me.store;
+  const m=getM($('#e-mid').value);
+  if(!store)return toast('設定タブで店舗を選択してください');
+  if(!m)return toast('機種を選択してください');
+  if(!Object.values(form.scores).some(v=>v>0))return toast('星を1つ以上つけてください');
+  const rec={mid:m.id,name:m.name,store,units:+$('#e-units').value||0,
+    scores:Object.assign({},form.scores),comment:$('#e-comment').value.trim(),at:new Date().toISOString()};
+  const oldMid=editMid&&editMid!==m.id?editMid:null;   // 機種名を付け替えた場合は旧記録を消す
+  evals[store]=(evals[store]||[]).filter(x=>x.mid!==m.id&&x.mid!==oldMid).concat([Object.assign({_local:1},rec)]);
+  pending.push({type:'eval',name:m.name,rec,oldMid});savePending();cacheAll();
+  toast(editMid?'修正しました':'保存しました');clearForm();renderAll();loadAll();
+}
+async function deleteEval(mid){
+  const nm=mLabel(getM(mid));
+  if(!await ask(`「${nm}」の${storeName(me.store)}の評価を削除しますか？`))return;
+  evals[me.store]=(evals[me.store]||[]).filter(x=>x.mid!==mid);
+  pending.push({type:'edel',store:me.store,mid,name:nm});savePending();cacheAll();
+  if(editMid===mid)clearForm();
+  renderAll();loadAll();
+}
+
+/* ---------- 集計タブ ---------- */
+function storeGrid(row){
+  return `<div class="sg">${config.stores.map(s=>{const r=row.by[s.id];
+    return r?`<div><span>${esc(s.name)}</span><b>${fmt(recTotal(r))}</b>${r.units||0}台</div>`
+            :`<div class="none"><span>${esc(s.name)}</span><b>未評価</b>−</div>`}).join('')}</div>`;
+}
+function missLine(r){
+  return `<div style="margin-top:6px;font-size:13px">${r.missing.length
+    ?`<span style="color:#b91c1c;font-weight:600">未記入 ${r.missing.length}店：</span>${r.missing.map(s=>`<span class="badge warn">${esc(s.name)}</span>`).join('')}`
+    :'<span class="badge ok">全店記入済</span>'}</div>`;
+}
+function aggCard(r,sel,attr){
+  return `<div class="card mc" data-detail="${esc(r.m.id)}">
+      <div class="top"><label class="ck name"><input type="checkbox" ${attr}="${esc(r.m.id)}" ${sel.has(r.m.id)?'checked':''}>${esc(mLabel(r.m))}</label><span class="score"><span class="st">${starStr(r.overall)}</span> ${fmt(r.overall)}</span></div>
+      <div class="muted">評価 ${r.recs.length}/${config.stores.length}店・台数計 <b style="color:#111827">${r.unitSum}台</b>${r.m.sales?'・販売'+Number(r.m.sales).toLocaleString()+'台':''}${r.m.ended?'・終了 '+esc(r.m.endedAt||''):''}</div>
+      ${storeGrid(r)}
+      ${missLine(r)}
+    </div>`;
+}
+function groupedCards(list,sel,attr){
+  return grouped(list).map(({g,list})=>`<div class="gh ${g.c}">${g.lb}（${list.length}機種）</div>`+list.map(m=>aggCard(aggRow(m),sel,attr)).join('')).join('')||'<p class="muted">該当なし</p>';
+}
+function renderList(){
+  const q=key($('#l-q').value);
+  $$('#l-filter button').forEach(b=>b.classList.toggle('on',b.dataset.f===listFilter));
+  let list=active().filter(m=>!q||key(m.name).includes(q));
+  if(listFilter==='miss')list=list.filter(m=>aggRow(m).missing.length);
+  selEnd=new Set([...selEnd].filter(id=>getM(id)&&!getM(id).ended));
+  $('#l-out').innerHTML=groupedCards(list,selEnd,'data-selend');
+  $('#l-selcnt').textContent=`${selEnd.size}件選択`;$('#l-endexec').disabled=!selEnd.size;
+}
+function renderEnd(){
+  const q=key($('#x-q').value);
+  const list=machines.filter(m=>m.ended&&(!q||key(m.name).includes(q)));
+  selRestore=new Set([...selRestore].filter(id=>getM(id)&&getM(id).ended));
+  $('#x-out').innerHTML=groupedCards(list,selRestore,'data-selrest');
+  $('#x-selcnt').textContent=`${selRestore.size}件選択`;$('#x-restore').disabled=!selRestore.size;
+}
+function setEnded(ids,ended){
+  const today=new Date().toISOString().slice(0,10);
+  ids.forEach(id=>{const m=getM(id);if(!m)return;
+    m.ended=ended;m.endedAt=ended?today:'';m.updatedBy=me.store;m.updatedAt=new Date().toISOString();
+    if(ended&&editMid===id)clearForm();
+    pending.push({type:'machine',m:clone(m)});});
+  savePending();cacheAll();renderAll();loadAll();
+}
+function openDetail(mid){
+  const m=machines.find(x=>x.id===mid);if(!m)return;
+  const r=aggRow(m);
+  openModal(`
+    <div class="card"><div style="display:flex;justify-content:space-between;align-items:center"><b style="font-size:17px">${esc(mLabel(m))}</b><button class="btn sm sub" data-close>閉じる</button></div>
+      <div class="muted" style="margin-top:4px">${machineInfoLine(m)}</div>
+      <div class="total"><span class="st">${starStr(r.overall)}</span> ${fmt(r.overall)} <span class="muted">台数計 ${r.unitSum}台</span></div>
+      ${missLine(r)}
+      ${m.memo?`<p class="muted">${esc(m.memo)}</p>`:''}
+    </div>
+    <div class="card" style="overflow-x:auto"><h3>項目別</h3><table><tr><th>項目</th>${config.stores.map(s=>`<th>${esc(s.name)}</th>`).join('')}<th>平均</th></tr>
+      <tr><td><b>総合</b></td>${config.stores.map(s=>`<td><b>${r.by[s.id]?fmt(recTotal(r.by[s.id])):'−'}</b></td>`).join('')}<td><b>${fmt(r.overall)}</b></td></tr>
+      <tr><td>台数</td>${config.stores.map(s=>`<td>${r.by[s.id]?(r.by[s.id].units||0):'−'}</td>`).join('')}<td>${r.unitSum}</td></tr>
+      ${config.items.map(it=>`<tr><td>${esc(it.n)}</td>${config.stores.map(s=>`<td>${r.by[s.id]?.scores?.[it.k]||'−'}</td>`).join('')}<td>${fmt(r.avg[it.k])}</td></tr>`).join('')}
+    </table></div>
+    <div class="card"><h3>コメント</h3>
+      ${config.stores.filter(s=>r.by[s.id]?.comment).map(s=>`<div class="item" style="display:block"><b>${esc(s.name)}</b> <span class="muted">${(r.by[s.id].at||'').slice(0,10)}</span><div style="white-space:pre-wrap;font-size:13px">${esc(r.by[s.id].comment)}</div></div>`).join('')||'<p class="muted">なし</p>'}
+    </div>
+    ${r.by[me.store]?`<button class="btn" data-myedit="${esc(m.id)}">${esc(storeName(me.store))}の評価を修正</button>`:''}`);
+}
+function exportCSV(){
+  const rows=sortMachines(machines).map(aggRow);
+  const head=['状態','機種名','メーカー','種別','導入開始日','販売台数','機歴','機歴条件','評価店数','未記入店舗','総合平均','台数計',
+    ...config.stores.flatMap(s=>[s.name+'_総合',s.name+'_台数']),...config.items.map(i=>i.n+'_平均')];
+  const q=v=>{v=v==null?'':String(v);return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
+  const lines=[head.map(q).join(',')].concat(rows.map(r=>[r.m.ended?'終了':'評価中',r.m.name,r.m.maker,r.m.type,r.m.date,r.m.sales,r.m.kireki,r.m.kirekiNote,
+    r.recs.length,r.missing.map(s=>s.name).join('・'),r.overall?.toFixed(2),r.unitSum,
+    ...config.stores.flatMap(s=>r.by[s.id]?[recTotal(r.by[s.id])?.toFixed(2),r.by[s.id].units||0]:['','']),
+    ...config.items.map(i=>r.avg[i.k]?.toFixed(2))].map(q).join(',')));
+  const blob=new Blob(['﻿'+lines.join('\r\n')],{type:'text/csv'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);
+  a.download=`機種評価_${new Date().toISOString().slice(0,10)}.csv`;a.click();
+}
+
+/* ---------- チェックタブ ---------- */
+function renderCheck(){
+  if(document.activeElement?.dataset?.sales)return;   // 入力中は再描画しない
+  $$('#c-filter button').forEach(b=>b.classList.toggle('on',b.dataset.f===checkFilter));
+  const q=key($('#c-q').value);
+  let rows=active().map(aggRow).filter(r=>!q||key(r.m.name).includes(q));
+  if(checkFilter==='miss')rows=rows.filter(r=>r.missing.length);
+  if(checkFilter==='info')rows=rows.filter(r=>!r.m.sales||!r.m.kireki);
+  if(checkFilter==='nodate')rows=rows.filter(r=>!r.m.date);
+  const byId=new Map(rows.map(r=>[r.m.id,r]));
+  $('#c-out').innerHTML=rows.length?grouped(rows.map(r=>r.m)).map(({g,list})=>`<div class="gh ${g.c}">${g.lb}（${list.length}機種）</div>`+list.map(m=>{const r=byId.get(m.id);return `<div class="card mc" data-medit="${esc(m.id)}">
+    <div class="top"><span class="name">${esc(mLabel(m))}</span><span class="muted">${esc(m.type||'')}</span></div>
+    <div class="row" style="margin-top:6px"><span style="flex:none;font-size:13px">販売台数</span>
+      <input type="number" inputmode="numeric" data-sales="${esc(m.id)}" value="${esc(m.sales||'')}" placeholder="未入力" style="padding:6px 8px;${m.sales?'':'border-color:#f59e0b;background:#fffbeb'}"><span style="flex:none;font-size:13px">台</span></div>
+    <div><span class="badge ${m.kireki==='機歴'?'warn':m.kireki?'ok':'warn'}">${esc(m.kireki||'機歴 未入力')}</span>
+    ${m.date?'':'<span class="badge warn">導入日 未入力</span>'}${m.maker?`<span class="badge">${esc(m.maker)}</span>`:''}</div>
+    ${m.kirekiNote?`<div class="muted">${esc(m.kirekiNote)}</div>`:''}
+    <div style="margin-top:6px;font-size:13px">${r.missing.length
+      ?`<span style="color:#b91c1c;font-weight:600">評価未記入 ${r.missing.length}店：</span>${r.missing.map(s=>`<span class="badge warn">${esc(s.name)}</span>`).join('')}`
+      :'<span class="badge ok">全店評価済</span>'}</div></div>`}).join('')).join(''):'<p class="muted">該当なし</p>';
+}
+function openMachineEdit(id){
+  const m=id?clone(machines.find(x=>x.id===id)):{id:uid('m'),name:'',at:new Date().toISOString(),createdBy:me.store};
+  if(!m)return;
+  openModal(`<div class="card">
+    <h3>${id?'機種情報の編集':'機種を追加'}</h3>
+    <label>機種名</label><input id="m-name" value="${esc(m.name)}">
+    <div class="row"><div><label>メーカー</label><input id="m-maker" value="${esc(m.maker||'')}"></div>
+    <div><label>種別</label><select id="m-type">${['','パチンコ','スロット','その他'].map(t=>`<option ${t===(m.type||'')?'selected':''}>${t}</option>`).join('')}</select></div></div>
+    <div class="row"><div><label>導入開始日</label><input id="m-date" type="date" value="${esc(m.date||'')}"></div>
+    <div><label>販売台数</label><input id="m-sales" type="number" inputmode="numeric" value="${esc(m.sales||'')}"></div></div>
+    <label>機歴</label><select id="m-kireki">${['','機歴','機歴以外'].map(t=>`<option ${t===(m.kireki||'')?'selected':''}>${t}</option>`).join('')}</select>
+    <label>機歴条件メモ（対象機種・台数など）</label><input id="m-kirekiNote" value="${esc(m.kirekiNote||'')}">
+    <label>メモ</label><textarea id="m-memo">${esc(m.memo||'')}</textarea>
+    <button class="btn" id="m-save">保存</button>
+    <button class="btn sub" data-close>キャンセル</button>
+    ${id?'<button class="btn red" id="m-del">この機種を削除</button>':''}
+  </div>`);
+  $('#m-save').onclick=()=>{
+    const name=norm($('#m-name').value);if(!name)return toast('機種名を入力');
+    const dup=machines.find(x=>x.id!==m.id&&key(x.name)===key(name));if(dup)return toast('同名の機種が既にあります');
+    Object.assign(m,{name,maker:norm($('#m-maker').value),type:$('#m-type').value,date:$('#m-date').value,
+      sales:$('#m-sales').value?+$('#m-sales').value:'',kireki:$('#m-kireki').value,kirekiNote:$('#m-kirekiNote').value.trim(),memo:$('#m-memo').value.trim(),
+      updatedBy:me.store,updatedAt:new Date().toISOString()});
+    const i=machines.findIndex(x=>x.id===m.id);if(i>=0)machines[i]=m;else machines.push(m);
+    pending.push({type:'machine',m});savePending();cacheAll();
+    closeModal();toast('保存しました');renderAll();loadAll();
+  };
+  if(id)$('#m-del').onclick=async()=>{
+    if(!await ask(`「${m.name}」を削除しますか？（評価データは残りますが一覧から消えます）`))return;
+    if(editMid===m.id)clearForm();
+    machines=machines.filter(x=>x.id!==m.id);
+    pending.push({type:'mdel',id:m.id,name:m.name});savePending();cacheAll();
+    closeModal();renderAll();loadAll();
+  };
+}
+
+/* ---------- 設定タブ ---------- */
+function renderSettings(){
+  $('#s-store').innerHTML='<option value="">選択</option>'+config.stores.map(s=>`<option value="${esc(s.id)}">${esc(s.name)}</option>`).join('');
+  $('#s-store').value=me.store;$('#s-store').disabled=!!me.locked;$('#s-lock').classList.toggle('on',!!me.locked);$('#s-lockst').textContent=me.locked?'ON（固定中）':'OFF';
+  if(!dirty){draft={stores:clone(config.stores),items:clone(config.items)};renderMasters()}
+  if(!['g-owner','g-repo','g-branch','g-token'].includes(document.activeElement?.id)){
+    $('#g-owner').value=gcfg.owner;$('#g-repo').value=gcfg.repo;$('#g-branch').value=gcfg.branch||'main';$('#g-token').value=gcfg.token;
+  }
+  $('#k-state').innerHTML=cryptKey?'<span style="color:#166534">🔒 この端末は解錠済み</span>':'<span style="color:#b91c1c">未入力（同期停止中）</span>';
+  $('#s-pending').textContent=pending.length?`${pending.length}件が未送信です`:'未送信なし';
+  $('#s-cfgsave').textContent=dirty?'店舗・項目を保存（未保存の変更あり）':'店舗・項目を保存';
+}
+function renderMasters(){
+  const row=(kind,i,val,len)=>`<div class="ml"><input data-${kind}="${i}" value="${esc(val)}">
+    <button data-up="${kind}:${i}" ${i===0?'disabled':''}>↑</button><button class="del" data-rm="${kind}:${i}">✕</button></div>`;
+  $('#s-stores').innerHTML=draft.stores.map((s,i)=>row('st',i,s.name)).join('')||'<p class="muted">店舗がありません</p>';
+  $('#s-items').innerHTML=draft.items.map((it,i)=>row('it',i,it.n)).join('')||'<p class="muted">項目がありません</p>';
+}
+function markDirty(){dirty=true;$('#s-cfgsave').textContent='店舗・項目を保存（未保存の変更あり）'}
+
+/* ---------- 共通 ---------- */
+function ask(msg){
+  return new Promise(res=>{
+    $('#ask-msg').textContent=msg;$('#ask').classList.add('on');
+    const done=v=>{$('#ask').classList.remove('on');$('#ask-yes').onclick=$('#ask-no').onclick=null;res(v)};
+    $('#ask-yes').onclick=()=>done(true);$('#ask-no').onclick=()=>done(false);
+  });
+}
+function askPass(msg){
+  return new Promise(res=>{
+    openModal(`<div class="card"><div style="white-space:pre-wrap">${esc(msg)}</div><input id="ap-in" type="password" autocomplete="off" style="margin-top:10px">
+      <div class="acts"><button class="btn sub" id="ap-no">キャンセル</button><button class="btn" id="ap-ok">OK</button></div></div>`);
+    $('#ap-ok').onclick=()=>{const v=$('#ap-in').value;closeModal();res(v)};
+    $('#ap-no').onclick=()=>{closeModal();res(null)};
+  });
+}
+function openModal(html){$('#sheet').innerHTML=html;$('#modal').classList.add('on')}
+function closeModal(){$('#modal').classList.remove('on')}
+function switchTab(t){
+  $$('nav button').forEach(x=>x.classList.toggle('on',x.dataset.tab===t));
+  $$('.tab').forEach(x=>x.classList.toggle('on',x.id==='t-'+t));
+}
+function renderAll(){renderEvalStatic();renderList();renderEnd();renderCheck();renderSettings()}
+
+function bind(){
+  $$('nav button').forEach(b=>b.onclick=()=>{switchTab(b.dataset.tab);window.scrollTo(0,0)});
+  $('#reload').onclick=loadAll;
+  $('#e-items').addEventListener('click',e=>{
+    const s=e.target.closest('[data-v]');if(!s)return;
+    const k=s.parentElement.dataset.k,v=+s.dataset.v;
+    form.scores[k]=form.scores[k]===v?0:v;renderItemsForm();
+  });
+  $$('[data-step]').forEach(b=>b.onclick=()=>{const i=$('#e-units');i.value=Math.max(0,(+i.value||0)+ +b.dataset.step)});
+  $('#e-mid').addEventListener('change',async()=>{
+    if(editMid&&$('#e-mid').value!==editMid&&!await ask('編集中の評価を別の機種に付け替えますか？\n（キャンセルで新規評価に切替）')){form={scores:{}};editMid=null;$('#e-units').value=0;$('#e-comment').value='';renderItemsForm()}
+    onNameChange();
+  });
+  $('#e-save').onclick=saveEval;
+  $('#e-clear').onclick=clearForm;
+  $('#e-mine').addEventListener('click',e=>{
+    const ed=e.target.closest('[data-edit]');if(ed)return startEdit(ed.dataset.edit);
+    const dl=e.target.closest('[data-del]');if(dl)return deleteEval(dl.dataset.del);
+  });
+
+  $('#l-q').oninput=renderList;$('#x-q').oninput=renderEnd;
+  ['#l-out','#x-out'].forEach(sel=>$(sel).addEventListener('click',e=>{
+    if(e.target.closest('label.ck'))return;
+    const c=e.target.closest('[data-detail]');if(c)openDetail(c.dataset.detail)}));
+  $('#l-out').addEventListener('change',e=>{const id=e.target.dataset.selend;if(!id)return;e.target.checked?selEnd.add(id):selEnd.delete(id);
+    $('#l-selcnt').textContent=`${selEnd.size}件選択`;$('#l-endexec').disabled=!selEnd.size});
+  $('#x-out').addEventListener('change',e=>{const id=e.target.dataset.selrest;if(!id)return;e.target.checked?selRestore.add(id):selRestore.delete(id);
+    $('#x-selcnt').textContent=`${selRestore.size}件選択`;$('#x-restore').disabled=!selRestore.size});
+  $('#l-endexec').onclick=async()=>{const ids=[...selEnd];if(!ids.length)return;
+    if(!await ask(`${ids.length}機種を終了タブへ移動します。\n評価の機種選択からも外れます。\n\n`+ids.map(id=>mLabel(getM(id))).join('\n')))return;
+    selEnd.clear();setEnded(ids,true);toast(`${ids.length}機種を終了へ移動`)};
+  $('#x-restore').onclick=async()=>{const ids=[...selRestore];if(!ids.length)return;
+    if(!await ask(`${ids.length}機種を集計に戻しますか？`))return;
+    selRestore.clear();setEnded(ids,false);toast(`${ids.length}機種を戻しました`)};
+  $('#l-csv').onclick=exportCSV;
+
+  $('#c-filter').addEventListener('click',e=>{const b=e.target.closest('[data-f]');if(!b)return;checkFilter=b.dataset.f;renderCheck()});
+  $('#c-q').oninput=renderCheck;
+  $('#c-out').addEventListener('click',e=>{if(e.target.closest('input'))return;const c=e.target.closest('[data-medit]');if(c)openMachineEdit(c.dataset.medit)});
+  $('#c-out').addEventListener('change',e=>{
+    const id=e.target.dataset.sales;if(!id)return;
+    const m=getM(id);if(!m)return;
+    m.sales=e.target.value?+e.target.value:'';m.updatedBy=me.store;m.updatedAt=new Date().toISOString();
+    pending.push({type:'machine',m:clone(m)});savePending();cacheAll();toast('販売台数を保存');loadAll();
+  });
+  $('#l-filter').addEventListener('click',e=>{const b=e.target.closest('[data-f]');if(!b)return;listFilter=b.dataset.f;renderList()});
+  $('#c-add').onclick=()=>openMachineEdit(null);
+
+  $('#modal').addEventListener('click',e=>{
+    if(e.target.id==='modal'||e.target.closest('[data-close]'))return closeModal();
+    const me2=e.target.closest('[data-myedit]');if(me2){closeModal();startEdit(me2.dataset.myedit)}
+  });
+
+  $('#s-store').onchange=()=>{me.store=$('#s-store').value;ls.set('me2',me);clearForm();renderAll()};
+  $('#s-lock').onclick=async()=>{
+    if(!me.locked){if(!me.store)return toast('先に店舗を選択');me.locked=true;ls.set('me2',me);renderAll();return toast('固定しました')}
+    if(!await ask('店舗の固定を解除しますか？'))return;
+    me.locked=false;ls.set('me2',me);renderAll();toast('固定を解除しました');
+  };
+  // マスタ編集
+  const mastersEl=$('#t-set');
+  mastersEl.addEventListener('input',e=>{
+    const t=e.target;
+    if(t.dataset.st!=null){draft.stores[+t.dataset.st].name=t.value;markDirty()}
+    if(t.dataset.it!=null){draft.items[+t.dataset.it].n=t.value;markDirty()}
+  });
+  mastersEl.addEventListener('click',async e=>{
+    const up=e.target.closest('[data-up]'),rm=e.target.closest('[data-rm]');
+    if(!up&&!rm)return;
+    const [kind,i]=(up||rm).dataset[up?'up':'rm'].split(':');const arr=kind==='st'?draft.stores:draft.items;const n=+i;
+    if(up&&n>0)[arr[n-1],arr[n]]=[arr[n],arr[n-1]];
+    if(rm){const nm=kind==='st'?arr[n].name:arr[n].n;if(!await ask(`「${nm}」を削除しますか？\n（「店舗・項目を保存」で確定）`))return;arr.splice(n,1)}
+    markDirty();renderMasters();
+  });
+  $('#s-storeaddbtn').onclick=()=>{const v=norm($('#s-storeadd').value);if(!v)return;
+    if(draft.stores.some(s=>s.name===v))return toast('同名の店舗があります');
+    draft.stores.push({id:uid('s'),name:v});$('#s-storeadd').value='';markDirty();renderMasters()};
+  $('#s-itemaddbtn').onclick=()=>{const v=norm($('#s-itemadd').value);if(!v)return;
+    draft.items.push({k:uid('k'),n:v});$('#s-itemadd').value='';markDirty();renderMasters()};
+  $('#s-cfgsave').onclick=()=>{
+    const stores=draft.stores.map(s=>({id:s.id,name:norm(s.name)})).filter(s=>s.name);
+    const items=draft.items.map(it=>({k:it.k,n:norm(it.n)})).filter(it=>it.n);
+    if(!stores.length)return toast('店舗を1つ以上登録してください');
+    if(!items.length)return toast('評価項目を1つ以上登録してください');
+    config.stores=stores;config.items=items;dirty=false;
+    if(me.store&&!stores.some(s=>s.id===me.store)){me={store:'',locked:false};ls.set('me2',me)}
+    pending.push({type:'config',data:{stores,items}});savePending();cacheAll();
+    toast('保存しました');renderAll();loadAll();
+  };
+  $('#g-save').onclick=async()=>{
+    gcfg={owner:norm($('#g-owner').value),repo:norm($('#g-repo').value),branch:norm($('#g-branch').value)||'main',token:$('#g-token').value.trim()};
+    ls.set('gh',gcfg);
+    try{await gh('');toast('接続OK');loadAll()}catch(e){toast('接続失敗: '+e.message)}
+  };
+  $('#g-init').onclick=async()=>{
+    if(!ready())return toast('先にGitHub接続を保存');
+    const pass=$('#k-pass').value;if(pass.length<10)return toast('パスワードは10文字以上');
+    try{
+      if(await getJSON('crypt.json'))return toast('既に初期化済み（パスワード入力で解錠）');
+      if(!await ask('このパスワードでリポジトリを初期化します。\n忘れるとデータは復元できません。'))return;
+      const salt=rnd(16),key=await deriveKey(pass,salt);
+      await putJSON('crypt.json',{v:1,salt,check:await encObj(key,'kihyo-ok')});
+      await saveKey(key);$('#k-pass').value='';
+      await putJSON('config.json',config);
+      await putJSON('machines.json',machines);
+      toast('初期化しました');loadAll();
+    }catch(e){toast('失敗: '+e.message)}
+  };
+  $('#k-unlock').onclick=async()=>{
+    if(!ready())return toast('先にGitHub接続を保存');
+    try{setSync('照合中…');await unlockRepo($('#k-pass').value);$('#k-pass').value='';toast('解錠しました');loadAll()}
+    catch(e){setSync('');toast(e.message)}
+  };
+  $('#k-wipe').onclick=async()=>{
+    if(!await ask('この端末の接続設定・パスワード・キャッシュ・未送信データを全て消去します。'))return;
+    Object.keys(localStorage).filter(k=>k.startsWith('kh_')).forEach(k=>localStorage.removeItem(k));
+    location.reload();
+  };
+  $('#g-link').onclick=async()=>{
+    const pass=$('#k-pass').value;
+    if(!cryptKey||!pass)return toast('パスワード欄に暗号化パスワードを入れてから押してください');
+    const c=await getJSON('crypt.json');const k=await deriveKey(pass,c.salt);
+    try{await decObj(k,c.check)}catch(e){return toast('パスワードが違います')}
+    const salt=rnd(16);const lk=await deriveKey(pass,salt);
+    const payload=Object.assign({s:salt},await encObj(lk,gcfg));
+    $('#k-pass').value='';
+    const url=location.origin+location.pathname+'#s='+encodeURIComponent(btoa(JSON.stringify(payload)));
+    try{await navigator.clipboard.writeText(url);toast('コピーしました')}catch(e){openModal(`<div class="card"><h3>長押しでコピー</h3><textarea readonly style="min-height:120px">${esc(url)}</textarea><button class="btn sub" data-close>閉じる</button></div>`)}
+  };
+  $('#s-flush').onclick=loadAll;
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden&&pending.length)loadAll()});
+}
+
+async function readSetupHash(){
+  const m=location.hash.match(/[#&]s=([^&]+)/);if(!m)return;
+  history.replaceState(null,'',location.pathname);
+  let p;try{p=JSON.parse(atob(decodeURIComponent(m[1])))}catch(e){return toast('設定リンクが不正です')}
+  for(;;){
+    const pass=await askPass('設定リンクを受け取りました。\n暗号化パスワードを入力してください。');
+    if(pass==null)return;
+    try{
+      const g=await decObj(await deriveKey(pass,p.s),p);
+      gcfg=Object.assign({branch:'main'},g);ls.set('gh',gcfg);
+      await unlockRepo(pass);toast('設定完了');renderAll();loadAll();
+      switchTab('set');return;
+    }catch(e){toast('パスワードが違います')}
+  }
+}
+
+bind();loadKey().catch(()=>{}).then(()=>{renderAll();loadAll();readSetupHash()});
+</script>
+</body>
+</html>
