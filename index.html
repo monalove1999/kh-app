@@ -2,7 +2,7 @@
 <html lang="ja">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,minimum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#0f172a">
 <script>try{document.documentElement.dataset.theme=localStorage.getItem("kh_theme")||"clear"}catch(e){}</script>
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -44,6 +44,16 @@ html[data-theme="color"]{
   --in-bg:#fff;--in-bd:#fdba74;--label:#9a3412;
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{touch-action:manipulation;-webkit-text-size-adjust:100%;text-size-adjust:100%}
+#pf{position:sticky;top:calc(54px + env(safe-area-inset-top));z-index:4;display:flex;gap:6px;padding:8px 12px;background:var(--bg);border-bottom:1px solid var(--line)}
+#pf button{flex:1;border:2px solid var(--in-bd);background:var(--card);color:var(--text);border-radius:999px;padding:7px 0;font-size:15px}
+#pf button.on{background:var(--seg-on);color:#fff;border-color:var(--seg-on)}
+#pf button[data-p="S"].on{background:var(--gs);border-color:var(--gs)}
+.cmts{margin-top:8px;border-top:1px dashed var(--line);padding-top:6px}
+.cmts div{font-size:13px;margin-top:3px;white-space:pre-wrap}
+.cmts b{display:inline-block;min-width:4.5em;color:var(--muted)}
+.others{margin-top:8px;background:var(--cell);border-radius:10px;padding:8px 10px;font-size:13px}
+.others div{margin-top:3px}
 body{margin:0;font-family:-apple-system,"Hiragino Sans","Noto Sans JP",sans-serif;font-weight:700;background:var(--bg);color:var(--text);font-size:16px;line-height:1.5;padding-bottom:calc(68px + env(safe-area-inset-bottom))}
 button,input,select,textarea{font-family:inherit;font-weight:700}
 header{position:sticky;top:0;z-index:5;background:var(--head-bg);color:var(--head-text);display:flex;align-items:center;gap:8px;padding:11px 12px;padding-top:calc(11px + env(safe-area-inset-top))}
@@ -119,7 +129,7 @@ h3{font-size:16px;margin:4px 0 8px;font-weight:800}
 .ml button.del{background:#fee2e2;color:#b91c1c}
 .acts{display:flex;gap:6px;margin-top:8px}
 .acts button{flex:1}
-.endbar{position:sticky;top:56px;z-index:3;display:flex;justify-content:space-between;align-items:center;background:var(--bg);padding:8px 0;font-size:14px}
+.endbar{position:sticky;top:calc(110px + env(safe-area-inset-top));z-index:3;display:flex;justify-content:space-between;align-items:center;background:var(--bg);padding:8px 0;font-size:14px}
 .ck{display:flex;align-items:center;gap:8px}
 .ck input{width:24px;height:24px;flex:none;margin:0;accent-color:var(--primary)}
 .gh{font-size:15px;font-weight:800;margin:14px 0 7px;padding:6px 12px;border-radius:8px;background:var(--gp);color:#fff}
@@ -159,6 +169,7 @@ html[data-theme="purple"] .btn:not(.sub):not(.red){background:linear-gradient(13
   <span id="me-chip">店舗未設定</span>
   <button id="reload" title="再読込">↻</button>
 </header>
+<div id="pf"><button data-p="">全て</button><button data-p="P">P パチンコ</button><button data-p="S">S スロット</button></div>
 <div style="text-align:right;padding:2px 12px 0" id="sync" class="muted"></div>
 <main>
 
@@ -311,13 +322,15 @@ let draft=null,dirty=false;              // 設定マスタの編集中データ
 let checkFilter='',listFilter='';
 const mDate=m=>{const d=(m&&m.date||'').split('-');return d.length===3?`${+d[1]}/${+d[2]}～`:''};
 const mLabel=m=>m?(mDate(m)?mDate(m)+'\u3000':'')+m.name:'(削除済機種)';
-const sortMachines=a=>a.slice().sort((x,y)=>(y.date||'').localeCompare(x.date||'')||x.name.localeCompare(y.name,'ja'));
+const sortMachines=a=>a.slice().sort((x,y)=>(x.date||'9999').localeCompare(y.date||'9999')||x.name.localeCompare(y.name,'ja'));
 const active=()=>machines.filter(m=>!m.ended);
 const GROUPS=[{t:'パチンコ',lb:'P　パチンコ',c:''},{t:'スロット',lb:'S　スロット',c:'s'},{t:'',lb:'種別未設定',c:''}];
-function grouped(list){   // 導入開始日の新しい順、P→S→未設定
+function grouped(list){   // 導入開始日の早い順、P→S→未設定（上部のP/S絞込を反映）
+  list=list.filter(m=>pFilter===''||(pFilter==='P'?m.type==='パチンコ':m.type==='スロット'));
   return GROUPS.map(g=>({g,list:sortMachines(list.filter(m=>g.t?m.type===g.t:(m.type!=='パチンコ'&&m.type!=='スロット')))})).filter(x=>x.list.length);
 }
 let selEnd=new Set(),selRestore=new Set();
+let pFilter=ls.get('pf','');   // ''=全て / 'P' / 'S'
 
 function normConfig(c){
   c=Object.assign(clone(DEF_CONFIG),c||{});
@@ -555,13 +568,21 @@ function loadRecord(r){
   $('#e-units').value=r.units||0;$('#e-comment').value=r.comment||'';
   renderItemsForm();
 }
+function othersBlock(m){
+  const r=aggRow(m);
+  const o=config.stores.filter(s=>s.id!==me.store&&r.by[s.id]);
+  if(!o.length)return '';
+  return `<div class="others"><b>他店の評価</b>${o.map(s=>{const x=r.by[s.id];
+    return `<div><b>${esc(s.name)}</b> ${fmt(recTotal(x))}・${x.units||0}台${x.comment?'<br>'+esc(x.comment):''}</div>`}).join('')}</div>`;
+}
 function onNameChange(){
   const m=getM($('#e-mid').value);
-  $('#e-minfo').innerHTML=m?machineInfoLine(m):'';
+  let flag='';
   if(m&&m.id!==editMid&&!editMid){
     const r=(evals[me.store]||[]).find(x=>x.mid===m.id);
-    if(r){loadRecord(r);$('#e-minfo').innerHTML+=' ／ <b>評価済み（修正モード）</b>'}
+    if(r){loadRecord(r);flag=' ／ <b>評価済み（修正モード）</b>'}
   }
+  $('#e-minfo').innerHTML=m?machineInfoLine(m)+flag+othersBlock(m):'';
 }
 function startEdit(mid){
   const r=(evals[me.store]||[]).find(x=>x.mid===mid);if(!r)return;
@@ -612,6 +633,10 @@ function storeGrid(row){
     return r?`<div><span>${esc(s.name)}</span><b>${fmt(recTotal(r))}</b>${r.units||0}台</div>`
             :`<div class="none"><span>${esc(s.name)}</span><b>未評価</b>−</div>`}).join('')}</div>`;
 }
+function cmtBlock(r){
+  const c=config.stores.filter(s=>r.by[s.id]?.comment);
+  return c.length?`<div class="cmts">${c.map(s=>`<div><b>${esc(s.name)}</b>${esc(r.by[s.id].comment)}</div>`).join('')}</div>`:'';
+}
 function missLine(r){
   return `<div style="margin-top:6px;font-size:13px">${r.missing.length
     ?`<span style="color:var(--danger);font-weight:800">未記入 ${r.missing.length}店：</span>${r.missing.map(s=>`<span class="badge warn">${esc(s.name)}</span>`).join('')}`
@@ -623,6 +648,7 @@ function aggCard(r,sel,attr){
       <div class="muted">評価 ${r.recs.length}/${config.stores.length}店・台数計 <b style="color:var(--text)">${r.unitSum}台</b>${r.m.sales?'・販売'+Number(r.m.sales).toLocaleString()+'台':''}${r.m.ended?'・終了 '+esc(r.m.endedAt||''):''}</div>
       ${storeGrid(r)}
       ${missLine(r)}
+      ${cmtBlock(r)}
     </div>`;
 }
 function groupedCards(list,sel,attr){
@@ -870,11 +896,13 @@ function switchTab(t){
   $$('nav button').forEach(x=>x.classList.toggle('on',x.dataset.tab===t));
   $$('.tab').forEach(x=>x.classList.toggle('on',x.id==='t-'+t));
 }
-function renderAll(){renderEvalStatic();renderList();renderEnd();renderCheck();renderSettings()}
+function renderPF(){$$('#pf button').forEach(b=>b.classList.toggle('on',b.dataset.p===pFilter))}
+function renderAll(){renderPF();renderEvalStatic();renderList();renderEnd();renderCheck();renderSettings()}
 
 function bind(){
   $$('nav button').forEach(b=>b.onclick=()=>{switchTab(b.dataset.tab);window.scrollTo(0,0)});
   $('#reload').onclick=loadAll;
+  $('#pf').addEventListener('click',e=>{const b=e.target.closest('[data-p]');if(!b)return;pFilter=b.dataset.p;ls.set('pf',pFilter);renderAll();window.scrollTo(0,0)});
   $('#e-items').addEventListener('click',e=>{
     const s=e.target.closest('[data-v]');if(!s)return;
     const k=s.parentElement.dataset.k,v=+s.dataset.v;
@@ -1021,6 +1049,8 @@ async function readSetupHash(){
   }catch(e){toast('設定リンクが不正です')}
 }
 
+document.addEventListener('gesturestart',e=>e.preventDefault());           // iOSのピンチ拡大を止める
+document.addEventListener('dblclick',e=>e.preventDefault(),{passive:false});
 bind();loadKey().catch(()=>{}).then(()=>{renderAll();loadAll();readSetupHash()});
 </script>
 </body>
