@@ -51,7 +51,12 @@ html,body{touch-action:manipulation;overscroll-behavior:none;-webkit-text-size-a
 #pf button[data-p="S"].on{background:var(--gs);border-color:var(--gs)}
 .cmts{margin-top:8px;border-top:1px dashed var(--line);padding-top:6px}
 .cmts div{font-size:13px;margin-top:3px;white-space:pre-wrap}
-.cmts b{display:inline-block;min-width:4.5em;color:var(--muted)}
+.cmts b{display:inline-block;min-width:4.5em;margin-right:8px;color:var(--muted)}
+.flash{animation:flash 1.6s ease-out}
+@keyframes flash{0%,40%{box-shadow:0 0 0 4px var(--primary)}100%{box-shadow:0 0 0 0 transparent}}
+#backbtn{display:none;position:fixed;left:12px;bottom:calc(76px + env(safe-area-inset-bottom));z-index:6;border:0;border-radius:999px;padding:11px 18px;font-size:15px;background:var(--primary);color:var(--primary-text);box-shadow:0 3px 10px rgba(0,0,0,.25)}
+#backbtn.on{display:block}
+.jl{color:var(--primary);text-decoration:underline;text-underline-offset:3px;cursor:pointer}
 .others{margin-top:8px;background:var(--cell);border-radius:10px;padding:8px 10px;font-size:13px}
 .others div{margin-top:3px}
 body{margin:0;font-family:-apple-system,"Hiragino Sans","Noto Sans JP",sans-serif;font-weight:700;background:var(--bg);color:var(--text);font-size:16px;line-height:1.5;padding-bottom:calc(68px + env(safe-area-inset-bottom))}
@@ -286,6 +291,7 @@ html[data-theme="purple"] .btn:not(.sub):not(.red){background:linear-gradient(13
 </nav>
 <div id="modal"><div class="sheet" id="sheet"></div></div>
 <div id="ask"><div class="box"><div id="ask-msg"></div><div class="acts"><button class="btn sub" id="ask-no">キャンセル</button><button class="btn" id="ask-yes">OK</button></div></div></div>
+<button id="backbtn">← 元の画面に戻る</button>
 <div id="toast"></div>
 
 <script>
@@ -598,11 +604,11 @@ function renderMine(){
   const order=grouped(am).flatMap(x=>x.list).map(m=>m.id);arr.sort((a,b)=>order.indexOf(a.mid)-order.indexOf(b.mid));
   $('#e-mine').innerHTML=arr.length?arr.map(r=>{
     const m=getM(r.mid);const t=recTotal(r);
-    return `<div class="card"><div class="mc top" style="display:flex;justify-content:space-between"><span class="name">${esc(m?mLabel(m):r.name)}</span><span class="score"><span class="st">${starStr(t)}</span> ${fmt(t)}</span></div>
+    return `<div class="card"><div class="mc top" style="display:flex;justify-content:space-between"><span class="name jl" data-jump="${esc(r.mid)}">${esc(m?mLabel(m):r.name)}</span><span class="score"><span class="st">${starStr(t)}</span> ${fmt(t)}</span></div>
       <div style="font-size:13px;margin-top:2px">販売台数 <b>${m&&m.sales?Number(m.sales).toLocaleString()+'台':'未入力'}</b></div>
       <div style="font-size:15px">自店希望台数 <b style="font-size:20px;color:var(--primary)">${r.units||0}</b>台${r._local?'　<b style="color:#dc2626;font-size:13px">未送信</b>':''}</div>
       ${r.comment?`<div class="muted" style="white-space:pre-wrap">${esc(r.comment)}</div>`:''}
-      <div class="acts"><button class="btn sm sub" data-edit="${esc(r.mid)}">修正</button><button class="btn sm sub" data-del="${esc(r.mid)}" style="color:#b91c1c">削除</button></div></div>`;
+      <div class="acts"><button class="btn sm sub" data-jump="${esc(r.mid)}">集計で見る ›</button><button class="btn sm sub" data-edit="${esc(r.mid)}">修正</button><button class="btn sm sub" data-del="${esc(r.mid)}" style="color:#b91c1c">削除</button></div></div>`;
   }).join(''):'<p class="muted">まだ評価がありません。</p>';
 }
 function saveEval(){
@@ -896,12 +902,35 @@ function switchTab(t){
   $$('nav button').forEach(x=>x.classList.toggle('on',x.dataset.tab===t));
   $$('.tab').forEach(x=>x.classList.toggle('on',x.id==='t-'+t));
 }
+let navStack=[];   // ジャンプ前の画面（タブ・スクロール位置）
+function curTab(){return ($('nav button.on')||{}).dataset?.tab||'eval'}
+function jumpToList(mid){
+  navStack.push({tab:curTab(),y:window.scrollY});
+  $('#l-q').value='';listFilter='';
+  const m=getM(mid);
+  if(m&&pFilter&&!(pFilter==='P'?m.type==='パチンコ':m.type==='スロット')){pFilter='';ls.set('pf','');renderPF()}
+  switchTab('list');renderList();
+  const el=$(`#l-out [data-detail="${CSS.escape(mid)}"]`);
+  if(el){
+    const y=el.getBoundingClientRect().top+window.scrollY-(($('header').offsetHeight)+($('#pf').offsetHeight)+56);
+    window.scrollTo({top:Math.max(0,y),behavior:'smooth'});
+    el.classList.remove('flash');void el.offsetWidth;el.classList.add('flash');
+  }
+  $('#backbtn').classList.add('on');
+}
+function navBack(){
+  const p=navStack.pop();if(!p)return false;
+  switchTab(p.tab);requestAnimationFrame(()=>window.scrollTo(0,p.y));
+  if(!navStack.length)$('#backbtn').classList.remove('on');
+  return true;
+}
 function renderPF(){$$('#pf button').forEach(b=>b.classList.toggle('on',b.dataset.p===pFilter))}
 function renderAll(){renderPF();renderEvalStatic();renderList();renderEnd();renderCheck();renderSettings()}
 
 function bind(){
-  $$('nav button').forEach(b=>b.onclick=()=>{switchTab(b.dataset.tab);window.scrollTo(0,0)});
+  $$('nav button').forEach(b=>b.onclick=()=>{navStack=[];$('#backbtn').classList.remove('on');switchTab(b.dataset.tab);window.scrollTo(0,0)});
   $('#reload').onclick=loadAll;
+  $('#backbtn').onclick=()=>navBack();
   $('#pf').addEventListener('click',e=>{const b=e.target.closest('[data-p]');if(!b)return;pFilter=b.dataset.p;ls.set('pf',pFilter);renderAll();window.scrollTo(0,0)});
   $('#e-items').addEventListener('click',e=>{
     const s=e.target.closest('[data-v]');if(!s)return;
@@ -916,6 +945,7 @@ function bind(){
   $('#e-save').onclick=saveEval;
   $('#e-clear').onclick=clearForm;
   $('#e-mine').addEventListener('click',e=>{
+    const jp=e.target.closest('[data-jump]');if(jp)return jumpToList(jp.dataset.jump);
     const ed=e.target.closest('[data-edit]');if(ed)return startEdit(ed.dataset.edit);
     const dl=e.target.closest('[data-del]');if(dl)return deleteEval(dl.dataset.del);
   });
@@ -1058,6 +1088,7 @@ document.addEventListener('gesturestart',e=>e.preventDefault());
   window.addEventListener('popstate',()=>{
     if($('#ask').classList.contains('on'))$('#ask-no').click();       // 確認画面 → キャンセル
     else if($('#modal').classList.contains('on'))closeModal();       // 詳細・編集画面 → 閉じる
+    else if(navStack.length)navBack();                               // ジャンプ前の画面へ
     else if(!$('#t-eval').classList.contains('on'))switchTab('eval');// 他のタブ → 評価タブへ
     else toast('アプリを閉じるときはホーム画面へ');
     trap();
