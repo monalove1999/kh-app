@@ -181,6 +181,15 @@ h3{font-size:15px;margin:4px 0 6px}
     <p class="muted">設定リンクにはトークンが含まれます。本人に個別送信のみ（グループ・画像共有は禁止）。</p>
   </div>
   <div class="card">
+    <h3>暗号化パスワード</h3>
+    <div id="k-state" style="font-weight:600;margin:4px 0 8px"></div>
+    <input id="k-pass" type="password" autocomplete="off" placeholder="パスワード（10文字以上）">
+    <label class="ck" style="color:#111827;font-size:14px;margin-top:10px"><input type="checkbox" id="k-remember" checked>この端末に記憶する（次回から入力不要）</label>
+    <button class="btn" id="k-unlock">パスワードを入力／暗号化を開始</button>
+    <button class="btn sub" id="k-forget">この端末の記憶を消す</button>
+    <p class="muted">GitHubのデータはこのパスワードで暗号化され、GitHub側からは読めません。全店共通のパスワードを1つ使います。忘れると復元できません。</p>
+  </div>
+  <div class="card">
     <h3>この端末から消去</h3>
     <button class="btn red" id="k-wipe">この端末の設定・キャッシュを全消去</button>
   </div>
@@ -221,7 +230,10 @@ const ls={
   set(k,v){try{localStorage.setItem('kh_'+k,JSON.stringify(v))}catch(e){}}
 };
 
-let gcfg=ls.get('gh',{owner:'',repo:'',branch:'main',token:''});
+// 既定の接続先（設定タブで変更可）
+const DEF_GH={owner:'monalove1999',repo:'kh-data',branch:'main'};
+let gcfg=Object.assign({token:''},DEF_GH,ls.get('gh',{}));
+['owner','repo','branch'].forEach(k=>{if(!gcfg[k])gcfg[k]=DEF_GH[k]});
 let me=ls.get('me2',{store:'',locked:false});
 let config=normConfig(ls.get('c_config',DEF_CONFIG));
 let machines=ls.get('c_machines',[]);
@@ -263,6 +275,63 @@ function recTotal(r){return mean(config.items.map(it=>r.scores?.[it.k]).filter(v
 function b64enc(str){const b=new TextEncoder().encode(str);let s='';for(let i=0;i<b.length;i+=0x8000)s+=String.fromCharCode.apply(null,b.subarray(i,i+0x8000));return btoa(s)}
 function b64dec(b){const s=atob(b.replace(/\n/g,''));const u=new Uint8Array(s.length);for(let i=0;i<s.length;i++)u[i]=s.charCodeAt(i);return new TextDecoder().decode(u)}
 const ready=()=>gcfg.owner&&gcfg.repo&&gcfg.token;
+/* ---------- 暗号化（AES-GCM 256 / PBKDF2） ---------- */
+let cryptKey=null,cryptOn=ls.get('cryptOn',false),asking=false;
+const u8b64=u=>{let s='';for(let i=0;i<u.length;i+=0x8000)s+=String.fromCharCode.apply(null,u.subarray(i,i+0x8000));return btoa(s)};
+const b64u8=b=>Uint8Array.from(atob(b),c=>c.charCodeAt(0));
+async function deriveKey(pass,salt){
+  const base=await crypto.subtle.importKey('raw',new TextEncoder().encode(pass),'PBKDF2',false,['deriveKey']);
+  return crypto.subtle.deriveKey({name:'PBKDF2',salt:b64u8(salt),iterations:310000,hash:'SHA-256'},base,{name:'AES-GCM',length:256},true,['encrypt','decrypt']);
+}
+async function encObj(key,obj){
+  const iv=crypto.getRandomValues(new Uint8Array(12));
+  const ct=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv},key,new TextEncoder().encode(JSON.stringify(obj))));
+  return {enc:1,iv:u8b64(iv),ct:u8b64(ct)};
+}
+async function decObj(key,o){
+  const pt=await crypto.subtle.decrypt({name:'AES-GCM',iv:b64u8(o.iv)},key,b64u8(o.ct));
+  return JSON.parse(new TextDecoder().decode(pt));
+}
+async function saveKey(key,remember){   // 記憶ON=端末に保存（次回から入力不要）／OFF=アプリを閉じるまで
+  const raw=u8b64(new Uint8Array(await crypto.subtle.exportKey('raw',key)));
+  try{localStorage.removeItem('kh_key');sessionStorage.removeItem('kh_key')}catch(e){}
+  try{(remember?localStorage:sessionStorage).setItem('kh_key',raw)}catch(e){}
+  cryptKey=key;
+}
+async function loadKey(){
+  let r=null;try{r=localStorage.getItem('kh_key')||sessionStorage.getItem('kh_key')}catch(e){}
+  if(r)cryptKey=await crypto.subtle.importKey('raw',b64u8(r),{name:'AES-GCM'},true,['encrypt','decrypt']);
+}
+async function unlockWith(pass,remember){
+  const c=await getJSON('crypt.json');
+  if(!c)throw new Error('暗号化されていないリポジトリです');
+  const key=await deriveKey(pass,c.salt);
+  try{if((await decObj(key,c.check))!=='kihyo-ok')throw 0}catch(e){throw new Error('パスワードが違います')}
+  await saveKey(key,remember);
+}
+async function enableCrypt(pass,remember){   // 暗号化開始：既存ファイルも暗号化し直す
+  const salt=u8b64(crypto.getRandomValues(new Uint8Array(16)));
+  const key=await deriveKey(pass,salt);
+  const files=['config.json','machines.json'];
+  const dir=await gh('evals');if(Array.isArray(dir))dir.filter(f=>f.name.endsWith('.json')).forEach(f=>files.push('evals/'+f.name));
+  const data={};for(const f of files){data[f]=await getJSON(f)}
+  await putJSON('crypt.json',{v:1,salt,check:await encObj(key,'kihyo-ok')});
+  await saveKey(key,remember);cryptOn=true;ls.set('cryptOn',true);
+  if(data['config.json']==null)data['config.json']=config;
+  if(data['machines.json']==null)data['machines.json']=machines;
+  for(const f of files)if(data[f]!=null)await putJSON(f,data[f]);
+}
+async function promptUnlock(){
+  if(asking)return;asking=true;
+  try{
+    for(;;){
+      const r=await askPass('暗号化パスワードを入力してください');
+      if(!r)return;
+      try{await unlockWith(r.pass,r.remember);toast('解錠しました');return}catch(e){toast(e.message)}
+    }
+  }finally{asking=false}
+}
+
 async function gh(path,opt={}){
   if(!ready())throw new Error('GitHub未設定');
   let url=`https://api.github.com/repos/${encodeURIComponent(gcfg.owner)}/${encodeURIComponent(gcfg.repo)}/contents/${path}`;
@@ -278,9 +347,12 @@ async function getJSON(path){
   const j=await gh(path);
   if(!j){delete sha[path];return null}
   sha[path]=j.sha;
-  return JSON.parse(b64dec(j.content||'')||'null');
+  const raw=JSON.parse(b64dec(j.content||'')||'null');
+  if(raw&&raw.enc){if(!cryptKey)throw new Error('パスワード未入力');return decObj(cryptKey,raw)}
+  return raw;
 }
 async function putJSON(path,data){
+  if(cryptOn&&path!=='crypt.json'){if(!cryptKey)throw new Error('パスワード未入力');data=await encObj(cryptKey,data)}
   const body={message:'update',content:b64enc(JSON.stringify(data,null,1)),branch:gcfg.branch||'main'};   // コミット文に中身を書かない
   if(sha[path])body.sha=sha[path];
   const j=await gh(path,{method:'PUT',body});
@@ -328,6 +400,14 @@ async function loadAll(){
   if(!ready()){setSync('GitHub未設定（端末内のみ）');renderAll();return}
   setSync('同期中…');
   try{
+    const cr=await getJSON('crypt.json');
+    cryptOn=!!cr;ls.set('cryptOn',cryptOn);
+    if(cryptOn&&!cryptKey){
+      setSync('パスワード未入力');renderSettings();
+      await promptUnlock();
+      if(!cryptKey){setSync('パスワード未入力（設定タブで入力）');renderAll();return}
+      setSync('同期中…');
+    }
     await flush();
     const c=await getJSON('config.json');
     if(c)config=normConfig(c);
@@ -599,6 +679,9 @@ function renderSettings(){
   if(!['g-owner','g-repo','g-branch','g-token'].includes(document.activeElement?.id)){
     $('#g-owner').value=gcfg.owner;$('#g-repo').value=gcfg.repo;$('#g-branch').value=gcfg.branch||'main';$('#g-token').value=gcfg.token;
   }
+  $('#k-state').innerHTML=!cryptOn?'<span class="muted">暗号化なし（パスワードを決めて「暗号化を開始」で有効化）</span>'
+    :cryptKey?`<span style="color:#166534">🔒 解錠済み（${(()=>{try{return localStorage.getItem('kh_key')?'この端末に記憶中':'アプリを閉じるまで'}catch(e){return ''}})()}）</span>`
+    :'<span style="color:#b91c1c">未入力（同期停止中）</span>';
   $('#s-pending').textContent=pending.length?`${pending.length}件が未送信です`:'未送信なし';
   $('#s-cfgsave').textContent=dirty?'店舗・項目を保存（未保存の変更あり）':'店舗・項目を保存';
 }
@@ -616,6 +699,16 @@ function ask(msg){
     $('#ask-msg').textContent=msg;$('#ask').classList.add('on');
     const done=v=>{$('#ask').classList.remove('on');$('#ask-yes').onclick=$('#ask-no').onclick=null;res(v)};
     $('#ask-yes').onclick=()=>done(true);$('#ask-no').onclick=()=>done(false);
+  });
+}
+function askPass(msg){
+  return new Promise(res=>{
+    openModal(`<div class="card"><div style="white-space:pre-wrap;font-weight:600">${esc(msg)}</div>
+      <input id="ap-in" type="password" autocomplete="off" style="margin-top:10px">
+      <label class="ck" style="font-size:14px;margin-top:10px"><input type="checkbox" id="ap-rem" checked>この端末に記憶する（次回から入力不要）</label>
+      <div class="acts"><button class="btn sub" id="ap-no">あとで</button><button class="btn" id="ap-ok">OK</button></div></div>`);
+    $('#ap-ok').onclick=()=>{const v={pass:$('#ap-in').value,remember:$('#ap-rem').checked};closeModal();res(v.pass?v:null)};
+    $('#ap-no').onclick=()=>{closeModal();res(null)};
   });
 }
 function openModal(html){$('#sheet').innerHTML=html;$('#modal').classList.add('on')}
@@ -716,7 +809,7 @@ function bind(){
     toast('保存しました');renderAll();loadAll();
   };
   $('#g-save').onclick=async()=>{
-    gcfg={owner:norm($('#g-owner').value),repo:norm($('#g-repo').value),branch:norm($('#g-branch').value)||'main',token:$('#g-token').value.trim()};
+    gcfg={owner:norm($('#g-owner').value)||DEF_GH.owner,repo:norm($('#g-repo').value)||DEF_GH.repo,branch:norm($('#g-branch').value)||DEF_GH.branch,token:$('#g-token').value.trim()};
     ls.set('gh',gcfg);
     try{await gh('');toast('接続OK');loadAll()}catch(e){toast('接続失敗: '+e.message)}
   };
@@ -729,9 +822,27 @@ function bind(){
       toast('初期化しました');loadAll();
     }catch(e){toast('失敗: '+e.message)}
   };
+  $('#k-unlock').onclick=async()=>{
+    if(!ready())return toast('先にトークンを保存');
+    const pass=$('#k-pass').value,rem=$('#k-remember').checked;
+    try{
+      if(await getJSON('crypt.json')){setSync('照合中…');await unlockWith(pass,rem);toast('解錠しました')}
+      else{
+        if(pass.length<10)return toast('パスワードは10文字以上');
+        if(!await ask('このパスワードで暗号化を開始します。\n既存データも暗号化し直します。\n忘れると復元できません。'))return;
+        setSync('暗号化中…');await enableCrypt(pass,rem);toast('暗号化を開始しました');
+      }
+      $('#k-pass').value='';loadAll();
+    }catch(e){setSync('');toast(e.message)}
+  };
+  $('#k-forget').onclick=async()=>{
+    if(!await ask('この端末に記憶したパスワードを消しますか？\n（次回開くときに入力が必要になります）'))return;
+    try{localStorage.removeItem('kh_key');sessionStorage.removeItem('kh_key')}catch(e){}
+    cryptKey=null;renderSettings();setSync('パスワード未入力');
+  };
   $('#k-wipe').onclick=async()=>{
     if(!await ask('この端末の接続設定・パスワード・キャッシュ・未送信データを全て消去します。'))return;
-    Object.keys(localStorage).filter(k=>k.startsWith('kh_')).forEach(k=>localStorage.removeItem(k));
+    Object.keys(localStorage).filter(k=>k.startsWith('kh_')).forEach(k=>localStorage.removeItem(k));try{sessionStorage.clear()}catch(e){}
     location.reload();
   };
   $('#g-link').onclick=async()=>{
@@ -752,7 +863,7 @@ async function readSetupHash(){
   }catch(e){toast('設定リンクが不正です')}
 }
 
-bind();renderAll();loadAll();readSetupHash();
+bind();loadKey().catch(()=>{}).then(()=>{renderAll();loadAll();readSetupHash()});
 </script>
 </body>
 </html>
